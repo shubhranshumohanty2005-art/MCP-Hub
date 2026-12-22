@@ -4,6 +4,7 @@ import { env } from "../lib/env";
 import { getFreshIdToken } from "../lib/firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { isSafeEventKey } from "../lib/safeKeys";
 
 export type HubEventType =
   | "scan.progress"
@@ -130,8 +131,15 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
         switch (parsed.type) {
           case "scan.progress": {
             const sp = p as unknown as ScanProgressEvent;
-            setScanProgressById((prev) => ({ ...prev, [sp.scanId]: sp }));
-            setScanProgressByServerId((prev) => ({ ...prev, [sp.serverId]: sp }));
+            // Remote payload keys are attacker-controlled: only index state with safe keys.
+            if (isSafeEventKey(sp.scanId)) {
+              const scanId = sp.scanId;
+              setScanProgressById((prev) => ({ ...prev, [scanId]: sp }));
+            }
+            if (isSafeEventKey(sp.serverId)) {
+              const serverId = sp.serverId;
+              setScanProgressByServerId((prev) => ({ ...prev, [serverId]: sp }));
+            }
             if (sp.status === "completed" || sp.status === "failed" || sp.status === "cancelled") {
               void qc.invalidateQueries({ queryKey: ["scans"] });
               void qc.invalidateQueries({ queryKey: ["servers"] });
