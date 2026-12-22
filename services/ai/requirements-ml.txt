@@ -1,0 +1,8 @@
+# Optional heavy ML dependencies (GPU/Colab or full local semantic embedding builds)
+# Install with: pip install -r requirements.txt -r requirements-ml.txt
+sentence-transformers>=3.3.1,<5.0
+torch>=2.4.0,<3.0
+transformers>=4.46.0,<5.0
+datasets>=3.1.0,<4.0
+mlflow>=2.18.0,<3.0
+accelerate>=1.1.0,<2.0

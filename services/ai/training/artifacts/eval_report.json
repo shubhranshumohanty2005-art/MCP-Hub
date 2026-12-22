@@ -1,0 +1,45 @@
+{
+  "split": "test.jsonl (untouched, disjoint source servers)",
+  "threshold": 0.5,
+  "test_samples": 84,
+  "positive_poisoned": 36,
+  "negative_benign": 48,
+  "models": {
+    "regex_heuristic": {
+      "precision": 1.0,
+      "recall": 0.8333,
+      "f1": 0.9091,
+      "fpr": 0.0,
+      "confusion_matrix": {
+        "tn": 48,
+        "fp": 0,
+        "fn": 6,
+        "tp": 30
+      }
+    },
+    "tfidf_logreg": {
+      "precision": 1.0,
+      "recall": 0.6389,
+      "f1": 0.7797,
+      "fpr": 0.0,
+      "confusion_matrix": {
+        "tn": 48,
+        "fp": 0,
+        "fn": 13,
+        "tp": 23
+      }
+    },
+    "deployed_baseline_hybrid": {
+      "precision": 1.0,
+      "recall": 0.9444,
+      "f1": 0.9714,
+      "fpr": 0.0,
+      "confusion_matrix": {
+        "tn": 48,
+        "fp": 0,
+        "fn": 2,
+        "tp": 34
+      }
+    }
+  }
+}
