@@ -27,7 +27,7 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
   const [formError, setFormError] = useState<string | null>(null);
   const [created, setCreated] = useState<{ serverId: string; scanId: string; name: string } | null>(null);
 
-  const liveScan = created ? scanProgressById[created.scanId] : undefined;
+  const liveScan = created ? scanProgressById.get(created.scanId) : undefined;
 
   const resetAndClose = () => {
     setFormError(null);

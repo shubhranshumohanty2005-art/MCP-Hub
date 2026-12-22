@@ -81,7 +81,7 @@ export function ServerDetailPage() {
   const versions = versionsQuery.data?.items ?? [];
   const currentVersion = versions.find((v) => v.id === currentVersionId) ?? versions[0];
   const latestScan = scansQuery.data?.items[0];
-  const liveScan = scanProgressByServerId[server.id];
+  const liveScan = scanProgressByServerId.get(server.id);
   const reviewerAllowed = canReview(profile?.role);
 
   const handleExplain = async (findingId: string) => {

@@ -16,12 +16,14 @@ export interface RateLimitResult {
 const WINDOW_SECONDS = 60;
 
 /**
- * Per-agent fixed-window Redis rate limiter.
- * Fails closed on invalid limit configuration or any Redis error.
+ * Fixed-window Redis rate limiter shared by every proxy limit (agent, IP, key,
+ * failed authentication). Fails closed on invalid limit configuration or any
+ * Redis error.
  */
-export async function checkAgentRateLimit(
+export async function checkRateLimit(
   redis: RateLimitRedis,
-  agentId: string,
+  scope: string,
+  identity: string,
   limitPerMin: number,
   nowMs: number = Date.now(),
 ): Promise<RateLimitResult> {
@@ -37,7 +39,7 @@ export async function checkAgentRateLimit(
   }
 
   const windowBucket = Math.floor(nowMs / (WINDOW_SECONDS * 1000));
-  const key = `mcphub:ratelimit:agent:${agentId}:${windowBucket}`;
+  const key = `mcphub:ratelimit:${scope}:${identity}:${windowBucket}`;
   const resetInSeconds = Math.max(
     1,
     WINDOW_SECONDS - Math.floor((nowMs % (WINDOW_SECONDS * 1000)) / 1000),
@@ -67,4 +69,17 @@ export async function checkAgentRateLimit(
       error: `Rate limit backend unavailable (${message}); failing closed.`,
     };
   }
+}
+
+/**
+ * Per-agent fixed-window Redis rate limiter used by the MCP gateway.
+ * Fails closed on invalid limit configuration or any Redis error.
+ */
+export async function checkAgentRateLimit(
+  redis: RateLimitRedis,
+  agentId: string,
+  limitPerMin: number,
+  nowMs: number = Date.now(),
+): Promise<RateLimitResult> {
+  return checkRateLimit(redis, "agent", agentId, limitPerMin, nowMs);
 }

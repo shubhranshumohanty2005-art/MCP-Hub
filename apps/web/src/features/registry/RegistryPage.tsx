@@ -206,7 +206,7 @@ export function RegistryPage() {
                 </thead>
                 <tbody>
                   {query.data!.items.map((srv) => {
-                    const live = scanProgressByServerId[srv.id];
+                    const live = scanProgressByServerId.get(srv.id);
                     return (
                       <tr key={srv.id} className="clickable" onClick={() => navigate(`/app/servers/${srv.id}`)}>
                         <td>
