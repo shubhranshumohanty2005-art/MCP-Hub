@@ -1,67 +1,106 @@
 import express from "express";
-import client from "prom-client";
-import { connectMongo, isMongoConnected } from "@mcphub/db";
 import { Redis } from "ioredis";
+import { connectMongo, isMongoConnected } from "@mcphub/db";
+import { createProxyAppWithDeps } from "./app.js";
+import { loadProxyConfig } from "./config.js";
+import { ProxyGateway } from "./mcp/gateway.js";
+import { createDefaultUpstreamClientFactory } from "./mcp/upstream.js";
+import { createProxyMetrics } from "./metrics/index.js";
+import { PolicyProvider } from "./policy/index.js";
+import { createMongoProxyStore, createRedisApprovalSubscriber } from "./store.js";
 
+/**
+ * Backwards-compatible factory used by Stage 0 health smoke tests.
+ */
 export function createProxyApp(checks?: () => Promise<Record<string, string>>): express.Express {
-  const app = express();
-  app.use(express.json({ limit: Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1048576) }));
-
-  client.collectDefaultMetrics({ prefix: "mcphub_proxy_" });
-
-  app.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "proxy", version: "0.1.0", timestamp: new Date().toISOString() });
+  const config = loadProxyConfig();
+  return createProxyAppWithDeps({
+    config,
+    checks:
+      checks ??
+      (async () => ({
+        mongo: isMongoConnected() ? "ok" : "down",
+      })),
   });
-
-  app.get("/ready", async (_req, res) => {
-    const result = checks ? await checks() : { mongo: isMongoConnected() ? "ok" : "down" };
-    const allOk = Object.values(result).every((v) => v === "ok");
-    res.status(allOk ? 200 : 503).json({
-      status: allOk ? "ok" : "error",
-      service: "proxy",
-      checks: result,
-      timestamp: new Date().toISOString(),
-    });
-  });
-
-  app.get("/metrics", async (_req, res) => {
-    res.setHeader("Content-Type", client.register.contentType);
-    res.end(await client.register.metrics());
-  });
-
-  return app;
 }
 
 if (process.argv[1] && process.argv[1].endsWith("index.js")) {
-  const port = Number(process.env.PROXY_PORT ?? 4100);
-  const mongoUri = process.env.MONGO_URI;
-  const redisUrl = process.env.REDIS_URL;
+  const config = loadProxyConfig();
+  const metrics = createProxyMetrics(true);
+
+  if (config.mongoUri) {
+    connectMongo(config.mongoUri).catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[proxy] mongo connect error:", msg);
+    });
+  }
+
   let redis: Redis | null = null;
-
-  if (mongoUri) {
-    connectMongo(mongoUri).catch((err) => console.error("[proxy] mongo connect error:", err.message));
+  if (config.redisUrl) {
+    redis = new Redis(config.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });
+    redis.connect().catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[proxy] redis connect error:", msg);
+    });
   }
-  if (redisUrl) {
-    redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });
-    redis.connect().catch((err) => console.error("[proxy] redis connect error:", err.message));
-  }
 
-  const app = createProxyApp(async () => {
-    let redisOk = "skipped";
-    if (redis) {
-      try {
-        redisOk = (await redis.ping()) === "PONG" ? "ok" : "down";
-      } catch {
-        redisOk = "down";
+  const store = createMongoProxyStore();
+  const policyProvider = new PolicyProvider(store, config.policyCacheTtlMs);
+  const upstreamFactory = createDefaultUpstreamClientFactory(config);
+
+  const gateway = redis
+    ? new ProxyGateway({
+        config,
+        store,
+        redis,
+        approvalSubscriber: createRedisApprovalSubscriber(redis),
+        upstreamFactory,
+        metrics,
+        policyProvider,
+      })
+    : undefined;
+
+  const app = createProxyAppWithDeps({
+    config,
+    store,
+    gateway,
+    metrics,
+    checks: async () => {
+      let redisOk = "down";
+      if (redis) {
+        try {
+          redisOk = (await redis.ping()) === "PONG" ? "ok" : "down";
+        } catch {
+          redisOk = "down";
+        }
+      } else {
+        redisOk = "skipped";
       }
-    }
-    return {
-      mongo: mongoUri ? (isMongoConnected() ? "ok" : "down") : "skipped",
-      redis: redisOk,
-    };
+      return {
+        mongo: config.mongoUri ? (isMongoConnected() ? "ok" : "down") : "skipped",
+        redis: redisOk,
+      };
+    },
   });
 
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`[proxy] listening on :${port}`);
+  app.listen(config.port, "0.0.0.0", () => {
+    console.log(`[proxy] listening on :${config.port}`);
   });
 }
+
+export * from "./app.js";
+export * from "./config.js";
+export * from "./events.js";
+export * from "./store.js";
+export * from "./anomaly/index.js";
+export * from "./approvals/index.js";
+export * from "./audit/index.js";
+export * from "./auth/index.js";
+export * from "./injection/index.js";
+export * from "./mcp/gateway.js";
+export * from "./mcp/sandbox-transport.js";
+export * from "./mcp/upstream.js";
+export * from "./metrics/index.js";
+export * from "./policy/index.js";
+export * from "./ratelimit/index.js";
+export * from "./redaction/index.js";
