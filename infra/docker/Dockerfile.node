@@ -1,5 +1,14 @@
-FROM node:22-slim AS base
-RUN npm install -g pnpm@12.23.0
+# Build gitleaks from source with a patched Go toolchain: the upstream v8.30.1
+# release binary embeds Go 1.24.11 (CVE-2025-68121, fixed in Go 1.24.13+/1.25.7+).
+FROM golang:1.25.7-alpine AS gitleaks-build
+ARG GITLEAKS_VERSION=8.30.1
+RUN apk add --no-cache git \
+    && git clone --depth 1 --branch "v${GITLEAKS_VERSION}" https://github.com/gitleaks/gitleaks.git /src
+WORKDIR /src
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/gitleaks .
+
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
+RUN npm install -g npm@12.2.3 pnpm@12.23.0
 WORKDIR /app
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
@@ -41,15 +50,19 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 
 RUN pnpm -r build
 
-FROM node:22-slim AS api
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS api
 WORKDIR /app
+# Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=base /app /app
 USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/index.js"]
 
-FROM node:22-slim AS proxy
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS proxy
 WORKDIR /app
+# Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=base /app /app
 # Root needed only to open host /var/run/docker.sock when launching isolated SandboxRunner containers;
 # sandboxed MCP servers themselves ALWAYS run as non-root 10001:10001 without Docker socket.
@@ -57,9 +70,8 @@ USER root
 EXPOSE 4100
 CMD ["node", "apps/proxy/dist/index.js"]
 
-FROM node:22-slim AS worker
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS worker
 # Pinned security scanner versions baked into worker image (zero "skipped" results)
-ARG GITLEAKS_VERSION=8.24.3
 ARG TRIVY_VERSION=0.77.0
 ARG OSV_SCANNER_VERSION=2.8.1
 ARG SEMGREP_VERSION=1.106.0
@@ -67,10 +79,6 @@ ARG SEMGREP_VERSION=1.106.0
 RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates curl git python3 python3-venv tar \
     && rm -rf /var/lib/apt/lists/* \
-    # Gitleaks
-    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
-       | tar -xz -C /usr/local/bin gitleaks \
-    && chmod +x /usr/local/bin/gitleaks \
     # Trivy
     && curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
        | tar -xz -C /usr/local/bin trivy \
@@ -82,7 +90,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # Semgrep in isolated venv
     && python3 -m venv /opt/semgrep \
     && /opt/semgrep/bin/pip install --no-cache-dir "semgrep==${SEMGREP_VERSION}" \
-    && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep \
+    && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep
+
+# Gitleaks built from source with a patched Go toolchain (see gitleaks-build stage).
+COPY --from=gitleaks-build /out/gitleaks /usr/local/bin/gitleaks
+RUN chmod +x /usr/local/bin/gitleaks \
     # Verify all 4 scanner binaries execute cleanly at build time
     && gitleaks version \
     && trivy --version \
@@ -91,12 +103,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 COPY --from=base /app /app
+# Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 USER root
 EXPOSE 4200
 CMD ["node", "apps/worker/dist/index.js"]
 
-FROM node:22-slim AS web
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
 WORKDIR /app
+# Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=base --chown=node:node /app /app
 USER node
 EXPOSE 5173

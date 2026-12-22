@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.24.3"
+GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.30.1"
 
 if ! command -v docker >/dev/null 2>&1; then
   echo "[gitleaks pre-commit] ERROR: docker is required to run $GITLEAKS_IMAGE" >&2
