@@ -3,6 +3,16 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
+  // esbuild 0.28 cannot lower modern syntax to Vite's legacy default dev target.
+  // Match the production build target so dev/optimizeDeps transforms succeed.
+  esbuild: {
+    target: "es2022",
+  },
+  optimizeDeps: {
+    esbuildOptions: {
+      target: "es2022",
+    },
+  },
   server: {
     host: "0.0.0.0",
     port: 5173,
