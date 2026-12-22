@@ -67,6 +67,7 @@ if (process.argv[1] && process.argv[1].endsWith("index.js")) {
     store,
     gateway,
     metrics,
+    rateLimitRedis: redis ?? undefined,
     checks: async () => {
       let redisOk = "down";
       if (redis) {
