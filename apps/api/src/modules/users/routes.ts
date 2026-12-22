@@ -8,6 +8,7 @@ import { requireRole } from "../../middleware/rbac.js";
 import { assertObjectId, getParam, validateBody, validateQuery } from "../../middleware/validate.js";
 import { safeAppendAuditLog } from "../../services/audit.js";
 import { serializeUser } from "../../services/serializers.js";
+import { escapeRegex } from "../../utils/regex.js";
 
 const ListUsersQuerySchema = PaginationQuerySchema.extend({
   role: RoleSchema.optional(),
@@ -17,10 +18,6 @@ const ListUsersQuerySchema = PaginationQuerySchema.extend({
 const UpdateRoleSchema = z.object({
   role: RoleSchema,
 });
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
 
 export function createUsersRouter(deps: AppDeps): Router {
   const router = Router();

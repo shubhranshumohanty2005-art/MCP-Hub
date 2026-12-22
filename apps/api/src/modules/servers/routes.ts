@@ -26,6 +26,7 @@ import { requireRole } from "../../middleware/rbac.js";
 import { assertObjectId, getParam, validateBody, validateQuery } from "../../middleware/validate.js";
 import { assertSafeExternalUrl } from "../../services/ssrf.js";
 import { safeAppendAuditLog } from "../../services/audit.js";
+import { escapeRegex } from "../../utils/regex.js";
 import {
   serializeScan,
   serializeServer,
@@ -86,10 +87,6 @@ export function toSlug(name: string): string {
     .join("-")
     .slice(0, 64);
   return base || `server-${Date.now()}`;
-}
-
-function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function extractEnvKeys(manifest?: Record<string, unknown>): string[] {
