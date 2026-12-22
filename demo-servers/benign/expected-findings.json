@@ -1,0 +1,7 @@
+{
+  "expectedRiskTier": "safe",
+  "maxRiskScore": 9,
+  "requiredCategories": [],
+  "forbiddenCategories": ["poisoning", "shadowing", "secret", "sandbox_behavior", "drift"],
+  "notes": "Clean baseline server; only optional info findings (e.g., skipped CLI binaries or AI offline) are expected."
+}
