@@ -1,0 +1,22 @@
+# Runs the published GHCR images instead of building locally.
+#   docker compose -f docker-compose.yml -f docker-compose.release.yml up -d
+# Pin a release with MCPHUB_IMAGE_TAG (default: latest), e.g. MCPHUB_IMAGE_TAG=1.0.0
+# The sinkhole service has no published image and is still built locally.
+name: mcp-hub
+
+services:
+  ai:
+    image: ghcr.io/shubhranshumohanty2005-art/mcp-hub-ai:${MCPHUB_IMAGE_TAG:-latest}
+    build: !reset null
+  api:
+    image: ghcr.io/shubhranshumohanty2005-art/mcp-hub-api:${MCPHUB_IMAGE_TAG:-latest}
+    build: !reset null
+  proxy:
+    image: ghcr.io/shubhranshumohanty2005-art/mcp-hub-proxy:${MCPHUB_IMAGE_TAG:-latest}
+    build: !reset null
+  worker:
+    image: ghcr.io/shubhranshumohanty2005-art/mcp-hub-worker:${MCPHUB_IMAGE_TAG:-latest}
+    build: !reset null
+  web:
+    image: ghcr.io/shubhranshumohanty2005-art/mcp-hub-web:${MCPHUB_IMAGE_TAG:-latest}
+    build: !reset null
