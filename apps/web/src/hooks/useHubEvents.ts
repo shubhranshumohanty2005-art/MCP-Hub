@@ -4,7 +4,7 @@ import { env } from "../lib/env";
 import { getFreshIdToken } from "../lib/firebase";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { isSafeEventKey } from "../lib/safeKeys";
+import { upsertScanProgress } from "../lib/scanProgress";
 
 export type HubEventType =
   | "scan.progress"
@@ -41,16 +41,16 @@ export type WsConnectionState = "disconnected" | "connecting" | "connected" | "r
 
 interface HubEventsContextValue {
   connectionState: WsConnectionState;
-  scanProgressById: Record<string, ScanProgressEvent>;
-  scanProgressByServerId: Record<string, ScanProgressEvent>;
+  scanProgressById: Map<string, ScanProgressEvent>;
+  scanProgressByServerId: Map<string, ScanProgressEvent>;
   recentEvents: HubEvent[];
   lastEventAt: string | null;
 }
 
 const HubEventsContext = createContext<HubEventsContextValue>({
   connectionState: "disconnected",
-  scanProgressById: {},
-  scanProgressByServerId: {},
+  scanProgressById: new Map(),
+  scanProgressByServerId: new Map(),
   recentEvents: [],
   lastEventAt: null,
 });
@@ -67,8 +67,8 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
 
   const [connectionState, setConnectionState] = useState<WsConnectionState>("disconnected");
-  const [scanProgressById, setScanProgressById] = useState<Record<string, ScanProgressEvent>>({});
-  const [scanProgressByServerId, setScanProgressByServerId] = useState<Record<string, ScanProgressEvent>>({});
+  const [scanProgressById, setScanProgressById] = useState<Map<string, ScanProgressEvent>>(new Map());
+  const [scanProgressByServerId, setScanProgressByServerId] = useState<Map<string, ScanProgressEvent>>(new Map());
   const [recentEvents, setRecentEvents] = useState<HubEvent[]>([]);
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
 
@@ -131,14 +131,14 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
         switch (parsed.type) {
           case "scan.progress": {
             const sp = p as unknown as ScanProgressEvent;
-            // Remote payload keys are attacker-controlled: only index state with safe keys.
-            if (isSafeEventKey(sp.scanId)) {
+            // Remote payload ids are stored as Map keys, never as object properties.
+            if (typeof sp.scanId === "string") {
               const scanId = sp.scanId;
-              setScanProgressById((prev) => ({ ...prev, [scanId]: sp }));
+              setScanProgressById((prev) => upsertScanProgress(prev, scanId, sp));
             }
-            if (isSafeEventKey(sp.serverId)) {
+            if (typeof sp.serverId === "string") {
               const serverId = sp.serverId;
-              setScanProgressByServerId((prev) => ({ ...prev, [serverId]: sp }));
+              setScanProgressByServerId((prev) => upsertScanProgress(prev, serverId, sp));
             }
             if (sp.status === "completed" || sp.status === "failed" || sp.status === "cancelled") {
               void qc.invalidateQueries({ queryKey: ["scans"] });
