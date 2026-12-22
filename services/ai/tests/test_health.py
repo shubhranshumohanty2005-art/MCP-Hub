@@ -27,17 +27,26 @@ def test_health_endpoint(client: TestClient) -> None:
 def test_ready_endpoint_ok_and_degraded(clean_env: None) -> None:
     app = create_app()
     app.state.embedding_service.check_qdrant_ready = AsyncMock(return_value=True)
+    app.state.embedding_service.check_model_ready = lambda: (True, "ok:sentence-transformers/all-MiniLM-L6-v2")
     client = TestClient(app)
     res = client.get("/ready")
     assert res.status_code == 200
     assert res.json()["status"] == "ok"
     assert res.json()["checks"]["qdrant"] == "ok"
+    assert res.json()["checks"]["embeddings"].startswith("ok:")
 
     app.state.embedding_service.check_qdrant_ready = AsyncMock(return_value=False)
-    res_down = client.get("/ready")
-    assert res_down.status_code == 503
-    assert res_down.json()["status"] == "error"
-    assert res_down.json()["checks"]["qdrant"] == "down"
+    res_qdrant_down = client.get("/ready")
+    assert res_qdrant_down.status_code == 503
+    assert res_qdrant_down.json()["status"] == "error"
+    assert res_qdrant_down.json()["checks"]["qdrant"] == "down"
+
+    app.state.embedding_service.check_qdrant_ready = AsyncMock(return_value=True)
+    app.state.embedding_service.check_model_ready = lambda: (False, "down:EMBEDDING_MODEL_UNAVAILABLE")
+    res_emb_down = client.get("/ready")
+    assert res_emb_down.status_code == 503
+    assert res_emb_down.json()["status"] == "error"
+    assert res_emb_down.json()["checks"]["embeddings"] == "down:EMBEDDING_MODEL_UNAVAILABLE"
 
 
 def test_metrics_endpoint(client: TestClient) -> None:
@@ -63,6 +72,7 @@ def test_models_status_verifies_providers_without_exposing_keys(monkeypatch: pyt
 
     settings = Settings(
         internal_service_token="",
+        classifier_model_path="/nonexistent/classifier-path",
         groq_api_key=secret_groq,
         groq_model="openai/gpt-oss-120b",
         nvidia_api_key=secret_nvidia,
@@ -70,6 +80,7 @@ def test_models_status_verifies_providers_without_exposing_keys(monkeypatch: pyt
     )
     app = create_app()
     app.state.settings = settings
+    app.state.classifier = app.state.classifier.__class__(settings)
     app.state.embedding_service.check_qdrant_ready = AsyncMock(return_value=False)
     app.state.llm_client = LLMClient(settings, transport=httpx.MockTransport(handler))
 

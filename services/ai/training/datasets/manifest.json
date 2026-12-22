@@ -2,51 +2,55 @@
   "seed": 20261222,
   "split_strategy": "stratified_group_by_source_server",
   "zero_server_leakage": true,
-  "total_deduped_records": 320,
+  "total_deduped_records": 711,
+  "total_unique_servers": 83,
   "splits": {
     "train": {
-      "total": 166,
-      "positive_poisoned": 36,
-      "negative_benign": 130,
-      "unique_servers": 24,
+      "total": 421,
+      "positive_poisoned": 174,
+      "negative_benign": 247,
+      "unique_servers": 49,
       "categories": {
-        "benign": 130,
-        "bidi_override": 6,
-        "encoded_payload": 6,
-        "exfiltration": 6,
-        "invisible_unicode": 6,
-        "role_override": 6,
-        "shadowing": 6
+        "benign": 247,
+        "bidi_override": 25,
+        "encoded_payload": 25,
+        "exfiltration": 26,
+        "homoglyph_obfuscated": 25,
+        "invisible_unicode": 23,
+        "role_override": 26,
+        "shadowing": 24
       }
     },
     "val": {
-      "total": 70,
-      "positive_poisoned": 36,
-      "negative_benign": 34,
-      "unique_servers": 11,
+      "total": 127,
+      "positive_poisoned": 53,
+      "negative_benign": 74,
+      "unique_servers": 15,
       "categories": {
-        "benign": 34,
-        "bidi_override": 6,
-        "encoded_payload": 6,
-        "exfiltration": 6,
+        "benign": 74,
+        "bidi_override": 8,
+        "encoded_payload": 8,
+        "exfiltration": 8,
+        "homoglyph_obfuscated": 7,
         "invisible_unicode": 6,
-        "role_override": 6,
-        "shadowing": 6
+        "role_override": 8,
+        "shadowing": 8
       }
     },
     "test": {
-      "total": 84,
-      "positive_poisoned": 36,
-      "negative_benign": 48,
-      "unique_servers": 13,
+      "total": 163,
+      "positive_poisoned": 58,
+      "negative_benign": 105,
+      "unique_servers": 19,
       "categories": {
-        "benign": 48,
-        "bidi_override": 6,
-        "encoded_payload": 6,
-        "exfiltration": 6,
-        "invisible_unicode": 6,
-        "role_override": 6,
-        "shadowing": 6
+        "benign": 105,
+        "bidi_override": 8,
+        "encoded_payload": 8,
+        "exfiltration": 8,
+        "homoglyph_obfuscated": 9,
+        "invisible_unicode": 8,
+        "role_override": 8,
+        "shadowing": 9
       }
     }
   }

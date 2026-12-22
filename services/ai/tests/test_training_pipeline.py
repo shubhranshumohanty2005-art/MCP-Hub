@@ -11,7 +11,9 @@ from training.train import compute_metrics
 
 def test_dataset_builder_zero_leakage_and_deduplicated() -> None:
     records = build_records(seed=20261222)
-    assert len(records) >= 150
+    assert len(records) >= 650
+    servers = {r["source_server"] for r in records}
+    assert len(servers) >= 80
     texts = [r["text"] for r in records]
     assert len(texts) == len(set(texts))
 

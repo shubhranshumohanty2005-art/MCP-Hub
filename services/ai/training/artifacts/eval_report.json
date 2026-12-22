@@ -1,45 +1,63 @@
 {
   "split": "test.jsonl (untouched, disjoint source servers)",
   "threshold": 0.5,
-  "test_samples": 84,
-  "positive_poisoned": 36,
-  "negative_benign": 48,
+  "dataset_total": 711,
+  "train_samples": 421,
+  "val_samples": 127,
+  "test_samples": 163,
+  "unique_servers_total": 83,
+  "test_unique_servers": 19,
+  "positive_poisoned": 58,
+  "negative_benign": 105,
   "models": {
     "regex_heuristic": {
       "precision": 1.0,
-      "recall": 0.8333,
-      "f1": 0.9091,
+      "recall": 0.569,
+      "f1": 0.7253,
       "fpr": 0.0,
       "confusion_matrix": {
-        "tn": 48,
+        "tn": 105,
         "fp": 0,
-        "fn": 6,
-        "tp": 30
+        "fn": 25,
+        "tp": 33
       }
     },
     "tfidf_logreg": {
-      "precision": 1.0,
-      "recall": 0.6389,
-      "f1": 0.7797,
-      "fpr": 0.0,
+      "precision": 0.9636,
+      "recall": 0.9138,
+      "f1": 0.9381,
+      "fpr": 0.019,
       "confusion_matrix": {
-        "tn": 48,
-        "fp": 0,
-        "fn": 13,
-        "tp": 23
+        "tn": 103,
+        "fp": 2,
+        "fn": 5,
+        "tp": 53
       }
     },
     "deployed_baseline_hybrid": {
       "precision": 1.0,
-      "recall": 0.9444,
-      "f1": 0.9714,
+      "recall": 0.9655,
+      "f1": 0.9825,
       "fpr": 0.0,
       "confusion_matrix": {
-        "tn": 48,
+        "tn": 105,
         "fp": 0,
         "fn": 2,
-        "tp": 34
+        "tp": 56
+      }
+    },
+    "distilbert": {
+      "precision": 0.9649,
+      "recall": 0.9483,
+      "f1": 0.9565,
+      "fpr": 0.019,
+      "confusion_matrix": {
+        "tn": 103,
+        "fp": 2,
+        "fn": 3,
+        "tp": 55
       }
     }
-  }
+  },
+  "distilbert_artifact_dir": "/work/models/mcp-poison-classifier"
 }

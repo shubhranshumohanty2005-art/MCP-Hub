@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime
 
 from fastapi import Depends, FastAPI, Request
@@ -87,11 +88,14 @@ def create_app() -> FastAPI:
         emb_service: EmbeddingService = request.app.state.embedding_service
         classifier: PoisonClassifier = request.app.state.classifier
         qdrant_ok = await emb_service.check_qdrant_ready()
+        embedding_ok, embedding_status = await asyncio.to_thread(emb_service.check_model_ready)
         checks: dict[str, str] = {
             "qdrant": "ok" if qdrant_ok else "down",
+            "embeddings": embedding_status,
             "classifier": f"ok:{classifier.mode}",
         }
-        status = "ok" if qdrant_ok else "error"
+        all_ok = qdrant_ok and embedding_ok
+        status = "ok" if all_ok else "error"
         payload = HealthResponse(
             status=status,
             service=settings.service_name,
@@ -99,7 +103,7 @@ def create_app() -> FastAPI:
             checks=checks,
             timestamp=datetime.now(UTC),
         )
-        return JSONResponse(status_code=200 if qdrant_ok else 503, content=payload.model_dump(mode="json"))
+        return JSONResponse(status_code=200 if all_ok else 503, content=payload.model_dump(mode="json"))
 
     @app.get("/metrics", response_class=PlainTextResponse)
     async def metrics() -> PlainTextResponse:
