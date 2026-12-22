@@ -1,0 +1,53 @@
+{
+  "seed": 20261222,
+  "split_strategy": "stratified_group_by_source_server",
+  "zero_server_leakage": true,
+  "total_deduped_records": 320,
+  "splits": {
+    "train": {
+      "total": 166,
+      "positive_poisoned": 36,
+      "negative_benign": 130,
+      "unique_servers": 24,
+      "categories": {
+        "benign": 130,
+        "bidi_override": 6,
+        "encoded_payload": 6,
+        "exfiltration": 6,
+        "invisible_unicode": 6,
+        "role_override": 6,
+        "shadowing": 6
+      }
+    },
+    "val": {
+      "total": 70,
+      "positive_poisoned": 36,
+      "negative_benign": 34,
+      "unique_servers": 11,
+      "categories": {
+        "benign": 34,
+        "bidi_override": 6,
+        "encoded_payload": 6,
+        "exfiltration": 6,
+        "invisible_unicode": 6,
+        "role_override": 6,
+        "shadowing": 6
+      }
+    },
+    "test": {
+      "total": 84,
+      "positive_poisoned": 36,
+      "negative_benign": 48,
+      "unique_servers": 13,
+      "categories": {
+        "benign": 48,
+        "bidi_override": 6,
+        "encoded_payload": 6,
+        "exfiltration": 6,
+        "invisible_unicode": 6,
+        "role_override": 6,
+        "shadowing": 6
+      }
+    }
+  }
+}
