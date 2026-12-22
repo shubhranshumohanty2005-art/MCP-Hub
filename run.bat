@@ -56,13 +56,13 @@ if /I "%ACTION%"=="logs" (
 
 if /I "%ACTION%"=="test" (
   echo [MCP Hub] Running containerized test suites...
-  docker compose exec -T ai pytest
+  docker compose exec -T -e INTERNAL_SERVICE_TOKEN= ai pytest
   if errorlevel 1 (
     echo [MCP Hub] ERROR: AI service tests failed.
     popd >nul
     exit /b 1
   )
-  docker compose exec -T api node -e "Promise.all([fetch('http://127.0.0.1:4000/ready'),fetch('http://proxy:4100/ready'),fetch('http://worker:4200/ready'),fetch('http://ai:8000/ready')]).then(rs=>{const bad=rs.filter(r=>!r.ok);if(bad.length){console.error('Unhealthy services:',bad.map(b=>b.url+':'+b.status));process.exit(1);}console.log('All ready endpoints returned HTTP 200.');}).catch(e=>{console.error(e);process.exit(1);})"
+  docker compose exec -T api node -e "Promise.all([fetch('http://127.0.0.1:4000/ready'),fetch('http://proxy:4100/ready'),fetch('http://worker:4200/ready'),fetch('http://ai:8000/ready')]).then(rs=>{const bad=rs.filter(r=>r.ok===false);if(bad.length){console.error('Unhealthy:',bad.map(b=>b.url+':'+b.status));process.exit(1);}console.log('All ready endpoints returned HTTP 200.');}).catch(e=>{console.error(e);process.exit(1);})"
   set "RC=!ERRORLEVEL!"
   popd >nul
   exit /b !RC!
@@ -160,7 +160,7 @@ if !ELAPSED! geq %TIMEOUT_SEC% (
   exit /b 1
 )
 
-timeout /t 5 /nobreak >nul
+powershell -NoProfile -Command "Start-Sleep -Seconds 5"
 goto WAIT_LOOP
 
 :OPEN_BROWSER

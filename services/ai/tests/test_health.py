@@ -48,6 +48,7 @@ def test_metrics_endpoint(client: TestClient) -> None:
 
 
 def test_models_status_verifies_providers_without_exposing_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("INTERNAL_SERVICE_TOKEN", raising=False)
     secret_groq = "test-secret-groq-value-never-expose"
     secret_nvidia = "test-secret-nvidia-value-never-expose"
 
