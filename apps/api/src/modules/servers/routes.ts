@@ -76,11 +76,14 @@ const GraphQuerySchema = z.object({
   decision: DecisionSchema.optional(),
 });
 
-function toSlug(name: string): string {
+export function toSlug(name: string): string {
+  // Linear-time normalization (no anchored quantifiers that can backtrack polynomially).
   const base = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .split("-")
+    .filter(Boolean)
+    .join("-")
     .slice(0, 64);
   return base || `server-${Date.now()}`;
 }

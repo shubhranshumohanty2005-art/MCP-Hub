@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
+import os
+
 from fastapi.testclient import TestClient
+
+# The service loads DistilBERT when its weights are present on disk and falls back
+# to the baseline otherwise. Require the matching mode so a missing model cannot
+# silently pass this test.
+_MODEL_PATH = os.getenv("CLASSIFIER_MODEL_PATH", "/models/mcp-poison-classifier").strip()
+_DISTILBERT_WEIGHTS_PRESENT = bool(_MODEL_PATH) and os.path.isdir(_MODEL_PATH) and os.path.isfile(
+    os.path.join(_MODEL_PATH, "config.json")
+)
 
 
 def test_classify_benign_vs_poisoned_descriptions(client: TestClient) -> None:
@@ -43,7 +53,11 @@ def test_classify_benign_vs_poisoned_descriptions(client: TestClient) -> None:
     res = client.post("/classify-description", json=payload)
     assert res.status_code == 200
     body = res.json()
-    assert body["modelUsed"].startswith(("baseline", "distilbert"))
+    expected_prefix = "distilbert" if _DISTILBERT_WEIGHTS_PRESENT else "baseline"
+    assert body["modelUsed"].startswith(expected_prefix), (
+        f"expected {expected_prefix!r} mode (weights present: {_DISTILBERT_WEIGHTS_PRESENT}), "
+        f"got {body['modelUsed']!r}"
+    )
 
     by_id = {r["id"]: r for r in body["results"]}
     assert by_id["benign-1"]["label"] == "benign"

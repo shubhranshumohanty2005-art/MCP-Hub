@@ -55,7 +55,12 @@ export async function scoreToolCallAnomaly(
   }
 
   const fetchFn = options.fetchImpl ?? fetch;
-  const endpoint = `${options.aiServiceUrl.replace(/\/+$/, "")}/anomaly/score`;
+  // Strip trailing slashes in linear time (an anchored /\/+$/ can backtrack polynomially).
+  let aiServiceBase = options.aiServiceUrl;
+  while (aiServiceBase.endsWith("/")) {
+    aiServiceBase = aiServiceBase.slice(0, -1);
+  }
+  const endpoint = `${aiServiceBase}/anomaly/score`;
 
   const headers: Record<string, string> = {
     "content-type": "application/json",

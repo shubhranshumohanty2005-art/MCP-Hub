@@ -42,11 +42,14 @@ const PolicyTestSchema = z.object({
   arguments: z.record(z.string(), z.unknown()).optional(),
 });
 
-function toRuleId(name: string): string {
+export function toRuleId(name: string): string {
+  // Linear-time normalization (no anchored quantifiers that can backtrack polynomially).
   const base = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .split("-")
+    .filter(Boolean)
+    .join("-")
     .slice(0, 48);
   return `pol-${base || "rule"}-${Math.floor(Math.random() * 1e4)}`;
 }

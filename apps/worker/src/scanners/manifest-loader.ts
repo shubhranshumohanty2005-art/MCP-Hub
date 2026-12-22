@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import type { LoadedServerArtifact, LoadedSourceFile, ScannedToolDefinition } from "./types.js";
 
@@ -50,14 +50,22 @@ function walkSourceFiles(rootDir: string): LoadedSourceFile[] {
       if (!entry.isFile()) continue;
       const ext = path.extname(entry.name).toLowerCase();
       if (!TEXT_EXTENSIONS.has(ext) && entry.name !== "Dockerfile") continue;
+      // Open once and fstat/read through the same descriptor to avoid a TOCTOU race
+      // between the size check and the read (a symlink swap could bypass the limit).
+      let fd: number | undefined;
       try {
-        const stat = statSync(fullPath);
+        fd = openSync(fullPath, "r");
+        const stat = fstatSync(fd);
         if (stat.size > MAX_FILE_BYTES) continue;
-        const content = readFileSync(fullPath, "utf8");
+        const content = readFileSync(fd, "utf8");
         const relativePath = path.relative(rootDir, fullPath).replaceAll("\\", "/");
         files.push({ relativePath, content });
       } catch {
         // Skip unreadable file safely.
+      } finally {
+        if (fd !== undefined) {
+          closeSync(fd);
+        }
       }
     }
   };
