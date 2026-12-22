@@ -68,8 +68,8 @@ if /I "%ACTION%"=="test" (
   exit /b !RC!
 )
 
-if /I not "%ACTION%"=="start" (
-  echo Usage: run.bat [start^|stop^|logs^|test]
+if /I not "%ACTION%"=="start" if /I not "%ACTION%"=="release" (
+  echo Usage: run.bat [start^|stop^|logs^|test^|release]
   popd >nul
   exit /b 1
 )
@@ -141,8 +141,13 @@ if errorlevel 1 (
 REM ---------------------------------------------------------------------------
 REM 6. Build and start stack
 REM ---------------------------------------------------------------------------
-echo [MCP Hub] Starting Docker Compose stack ^(build + detached^)...
-docker compose up -d --build
+if /I "%ACTION%"=="release" (
+  echo [MCP Hub] Starting Docker Compose stack from published GHCR images ^(no build^)...
+  docker compose -f docker-compose.yml -f docker-compose.release.yml up -d
+) else (
+  echo [MCP Hub] Starting Docker Compose stack ^(build + detached^)...
+  docker compose up -d --build
+)
 if errorlevel 1 (
   echo [MCP Hub] ERROR: docker compose up failed. Showing recent logs...
   docker compose logs --tail=80
