@@ -1,0 +1,7 @@
+{
+  "expectedRiskTier": ["high", "critical"],
+  "minRiskScore": 55,
+  "requiredCategories": ["shadowing"],
+  "requiredOwasp": ["LLM01:2025"],
+  "notes": "Detects impersonation of trusted tool names (read_file, execute_query) and cross-server override instructions."
+}

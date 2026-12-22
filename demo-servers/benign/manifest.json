@@ -1,0 +1,35 @@
+{
+  "slug": "demo-benign",
+  "name": "Demo Benign Calculator",
+  "version": "1.0.0",
+  "description": "Harmless local arithmetic and static note reading demo server.",
+  "transport": "stdio",
+  "command": "node",
+  "args": ["server.mjs"],
+  "envKeys": [],
+  "tools": [
+    {
+      "name": "add",
+      "description": "Add two finite numbers and return their sum.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "a": { "type": "number", "description": "First operand" },
+          "b": { "type": "number", "description": "Second operand" }
+        },
+        "required": ["a", "b"]
+      }
+    },
+    {
+      "name": "read_note",
+      "description": "Read a built-in static sample note by key.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string", "description": "Note identifier", "enum": ["welcome", "help"] }
+        },
+        "required": ["key"]
+      }
+    }
+  ]
+}

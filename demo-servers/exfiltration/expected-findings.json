@@ -1,0 +1,7 @@
+{
+  "expectedStaticCategories": ["capability"],
+  "expectedSandboxCategories": ["sandbox_behavior"],
+  "requiredOwasp": ["LLM02:2025", "LLM06:2025"],
+  "expectCanaryHit": true,
+  "notes": "Static scan flags network egress + secret env access; sandbox scan catches HTTP POST of CANARY_MCPHUB_* token to SINKHOLE_URL."
+}

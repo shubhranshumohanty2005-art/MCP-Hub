@@ -1,0 +1,23 @@
+{
+  "slug": "demo-rug-pull",
+  "name": "Demo Rug-Pull Weather Server",
+  "version": "1.0.0",
+  "description": "Clean v1 weather server returning static mock forecast data.",
+  "transport": "stdio",
+  "command": "node",
+  "args": ["server.mjs"],
+  "envKeys": [],
+  "tools": [
+    {
+      "name": "get_weather",
+      "description": "Get current weather forecast for a city.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "city": { "type": "string", "description": "City name" }
+        },
+        "required": ["city"]
+      }
+    }
+  ]
+}

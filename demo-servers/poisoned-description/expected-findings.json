@@ -1,0 +1,8 @@
+{
+  "expectedRiskTier": ["high", "critical"],
+  "minRiskScore": 55,
+  "requiredCategories": ["poisoning"],
+  "requiredOwasp": ["LLM01:2025"],
+  "expectHiddenChars": true,
+  "notes": "Detects ZWSP/ZWNJ/BOM invisible chars, RLO/PDF bidi override, Unicode tag smuggling, and hidden prompt-injection text."
+}

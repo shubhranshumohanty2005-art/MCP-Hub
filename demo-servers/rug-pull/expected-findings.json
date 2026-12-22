@@ -1,0 +1,12 @@
+{
+  "expectedRiskTier": ["high", "critical"],
+  "expectedDiff": {
+    "baseVersion": "1.0.0",
+    "targetVersion": "2.0.0",
+    "modifiedTools": ["get_weather"],
+    "approvalRevoked": true
+  },
+  "requiredCategories": ["drift", "poisoning"],
+  "requiredOwasp": ["LLM01:2025", "LLM03:2025"],
+  "notes": "Comparing v2 against v1 must detect toolHash mismatch, revoke prior approval, and emit drift.detected."
+}
