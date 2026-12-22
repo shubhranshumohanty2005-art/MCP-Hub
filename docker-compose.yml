@@ -118,7 +118,7 @@ services:
     restart: unless-stopped
     env_file: [.env]
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin
+      MONGO_URI: ${MONGO_URI:-mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AI_SERVICE_URL: http://ai:8000
     ports:
@@ -144,7 +144,7 @@ services:
     restart: unless-stopped
     env_file: [.env]
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin
+      MONGO_URI: ${MONGO_URI:-mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AI_SERVICE_URL: http://ai:8000
       SINKHOLE_URL: http://sinkhole:8080
@@ -171,7 +171,7 @@ services:
     restart: unless-stopped
     env_file: [.env]
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin
+      MONGO_URI: ${MONGO_URI:-mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB:-mcphub}?authSource=admin}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AI_SERVICE_URL: http://ai:8000
       SINKHOLE_URL: http://sinkhole:8080
