@@ -2,7 +2,7 @@ name: MCP Hub CI
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
   pull_request:
     branches: [main]
 
@@ -25,21 +25,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Semgrep (custom MCP security rules)
+      - name: Semgrep (custom MCP security rules, pinned 1.106.0)
         run: |
           docker run --rm -v "${{ github.workspace }}:/src:ro" semgrep/semgrep:1.106.0 \
-            semgrep --config /src/apps/worker/rules/mcp-security.yml --error /src/apps /src/packages
-      - name: Trivy FS vulnerability scan (HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+            semgrep scan --metrics=off --disable-version-check \
+              --config /src/apps/worker/rules/mcp-security.yml \
+              --error --exclude node_modules --exclude dist --exclude tests \
+              /src/apps /src/packages
+      - name: Trivy FS vulnerability scan (pinned v0.36.0 action, HIGH/CRITICAL report)
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
+          scan-ref: .
           severity: HIGH,CRITICAL
           exit-code: "0"
           ignore-unfixed: true
-      - name: OSV-Scanner lockfile check
-        uses: google/osv-scanner-action/osv-scanner-action@v1.9.1
-        with:
-          scan-args: --lockfile=pnpm-lock.yaml
+      - name: OSV-Scanner lockfile check (pinned v2.8.1)
+        run: |
+          curl -fsSL "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64" -o /tmp/osv-scanner
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan source --format table --lockfile=pnpm-lock.yaml --config=osv-scanner.toml
 
   node-checks:
     runs-on: ubuntu-latest

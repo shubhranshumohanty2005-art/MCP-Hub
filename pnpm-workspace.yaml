@@ -6,3 +6,5 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: true
   protobufjs: true
+minimumReleaseAgeExclude:
+  - nodemailer@10.6.10

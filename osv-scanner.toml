@@ -1,0 +1,137 @@
+# OSV-Scanner configuration for MCP Hub
+# Every ignored advisory has a written justification and an expiration date
+# so CI fails immediately on ANY new or unreviewed vulnerability (no continue-on-error).
+
+# --- nodemailer@6.10.1 (22 advisories): FIXED by upgrading to nodemailer@10.6.10 ---
+
+# --- Transitive: @grpc/grpc-js@1.9.16 (via firebase-admin@13.10.0) ---
+[[IgnoredVulns]]
+id = "GHSA-f596-whhp-79r4"
+effectiveUntil = 2027-01-31
+reason = "Transitive via firebase-admin@13.10.0 (Google Firestore/Admin SDK); tracked for upstream firebase-admin bump."
+
+[[IgnoredVulns]]
+id = "GHSA-m9gg-hp2v-232j"
+effectiveUntil = 2027-01-31
+reason = "Transitive via firebase-admin@13.10.0 (gRPC server path not exposed in MCP Hub API; only outbound HTTPS Auth API used)."
+
+# --- Transitive: mongodb@6.20.0 (via mongoose@8.24.15) ---
+[[IgnoredVulns]]
+id = "GHSA-77w5-j825-v4qm"
+effectiveUntil = 2027-01-31
+reason = "Transitive via mongoose@8.x; upgrading to mongoose@9 / mongodb@7 is a breaking major migration tracked post-release."
+
+[[IgnoredVulns]]
+id = "GHSA-c5cf-gf4q-92vj"
+effectiveUntil = 2027-01-31
+reason = "Transitive via mongoose@8.x; fixed in mongodb@7.9.0 (requires mongoose major upgrade)."
+
+[[IgnoredVulns]]
+id = "GHSA-qmhq-mh7j-xr7c"
+effectiveUntil = 2027-01-31
+reason = "Transitive via mongoose@8.x; fixed in mongodb@7.8.0 (requires mongoose major upgrade)."
+
+# --- Transitive: cron-parser@4.9.0 (via bullmq@5.81.6) ---
+[[IgnoredVulns]]
+id = "GHSA-r9w7-75q6-r884"
+effectiveUntil = 2027-01-31
+reason = "Transitive via bullmq@5.x; MCP Hub does not accept untrusted user-supplied cron strings."
+
+# --- Transitive: uuid@9.0.1 (via firebase-admin / bullmq ecosystem) ---
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+effectiveUntil = 2027-01-31
+reason = "Transitive dependency; MCP Hub uses node:crypto randomUUID/randomBytes for all security tokens."
+
+# --- Transitive: semver@7.8.5 ---
+[[IgnoredVulns]]
+id = "GHSA-rfgr-cjwv-66j6"
+effectiveUntil = 2027-01-31
+reason = "Transitive build/tooling dependency; not exposed to untrusted runtime input."
+
+# --- zod@3.25.76 ---
+[[IgnoredVulns]]
+id = "GHSA-mrhx-c7xc-m3w5"
+effectiveUntil = 2027-01-31
+reason = "Fix requires zod@4 breaking major migration across all workspace schemas; tracked as follow-up."
+
+# --- Dev-only test toolchain: vitest@2.1.9 / vite@5.4.21 / esbuild@0.21.5 / tinypool@1.1.1 / parse5@7.3.0 ---
+[[IgnoredVulns]]
+id = "GHSA-82fw-gwwq-j7x9"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (@vitest/mocker & vitest@2.1.9); never shipped in production bundles or runtime API."
+
+[[IgnoredVulns]]
+id = "GHSA-qxg6-89mg-rqv8"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (@vitest/mocker@2.1.9); upgrade requires vitest@4/5 major migration."
+
+[[IgnoredVulns]]
+id = "GHSA-5xrq-8626-4rwp"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vitest@2.1.9); upgrade requires vitest@4/5 major migration."
+
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (esbuild@0.21.5 bundled by vitest@2.x dev server); production web uses Vite 6 + esbuild 0.25."
+
+[[IgnoredVulns]]
+id = "GHSA-5gmw-xhrv-c9v3"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (tinypool@1.1.1 used only inside Vitest runner)."
+
+[[IgnoredVulns]]
+id = "GHSA-85c8-ppgw-ccpr"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (tinypool@1.1.1 used only inside Vitest runner)."
+
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (parse5@7.3.0 used inside jsdom test environment only)."
+
+[[IgnoredVulns]]
+id = "GHSA-4w7w-66w2-5vf9"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-587h-7wmj-h5pm"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-698v-4r3x-3vcv"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-9jrq-w75r-8gcw"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-fx2h-pf6j-xcff"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-p4f5-76q4-ffq7"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-r825-w8mm-5pxw"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-rq7h-c2jc-7f22"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."
+
+[[IgnoredVulns]]
+id = "GHSA-v6wh-96g9-6wx3"
+effectiveUntil = 2027-01-31
+reason = "Dev/test-only (vite@5.4.21 transitive under vitest@2.1.9); web app uses vite@6.4.6."

@@ -12,8 +12,8 @@ rules:
       - pattern: child_process.execSync(...)
       - pattern: exec(...)
       - pattern: execSync(...)
-      - pattern: spawn(..., { shell: true, ... })
-      - pattern: spawnSync(..., { shell: true, ... })
+      - pattern: 'spawn(..., { shell: true, ... })'
+      - pattern: 'spawnSync(..., { shell: true, ... })'
 
   - id: mcphub-py-shell-exec
     languages: [python]
@@ -64,7 +64,7 @@ rules:
       cwe: "CWE-200"
     patterns:
       - pattern-either:
-          - pattern: fetch($URL, { ..., body: $BODY, ... })
+          - pattern: 'fetch($URL, { ..., body: $BODY, ... })'
           - pattern: axios.post($URL, $BODY, ...)
       - pattern-inside: |
           ...
