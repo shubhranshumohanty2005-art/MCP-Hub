@@ -1,0 +1,644 @@
+name: MCP Hub Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to dry-run validate (e.g. v1.0.0; does not push or publish)"
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+# Minimum privilege by default; jobs escalate only where strictly required.
+permissions:
+  contents: read
+
+env:
+  IMAGE_REGISTRY: ghcr.io
+  IMAGE_OWNER: shubhranshumohanty2005-art
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # CI Gate Jobs (parity with .github/workflows/ci.yml)
+  # Guarantees zero unverified releases even when a tag is pushed directly
+  # (ci.yml only triggers on main/feat/**/fix/**, not on tags).
+  # ---------------------------------------------------------------------------
+  secret-scan:
+    name: CI Gate / Secret Scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (pinned v8.24.3)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/repo:ro" -w /repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.3 git --redact --no-banner --verbose /repo
+
+  security-scans:
+    name: CI Gate / Security Scans
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Semgrep (custom MCP security rules, pinned 1.106.0)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src:ro" semgrep/semgrep:1.106.0 \
+            semgrep scan --metrics=off --disable-version-check \
+              --config /src/apps/worker/rules/mcp-security.yml \
+              --error --exclude node_modules --exclude dist --exclude tests \
+              /src/apps /src/packages
+      - name: Trivy FS vulnerability scan (HIGH/CRITICAL report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          ignore-unfixed: true
+      - name: OSV-Scanner lockfile check (pinned v2.8.1)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64" -o /tmp/osv-scanner
+          chmod +x /tmp/osv-scanner
+          /tmp/osv-scanner scan source --format table --lockfile=pnpm-lock.yaml --config=osv-scanner.toml
+
+  node-checks:
+    name: CI Gate / Node Build, Lint, Typecheck & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 12.23.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm -r build
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Install pinned security scanner CLIs for live worker tests
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz" | sudo tar -xz -C /usr/local/bin gitleaks
+          curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz" | sudo tar -xz -C /usr/local/bin trivy
+          curl -fsSL "https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64" -o /tmp/osv-scanner && sudo install -m 0755 /tmp/osv-scanner /usr/local/bin/osv-scanner
+          python -m pip install --quiet "setuptools==80.9.0" "semgrep==1.106.0"
+          gitleaks version
+          trivy --version
+          osv-scanner --version
+          semgrep --version
+      - run: pnpm test
+
+  ai-checks:
+    name: CI Gate / Python AI Checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: services/ai
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ruff check app tests training
+      - run: pytest -v
+
+  mcp-guard-selftest:
+    name: CI Gate / MCP Guard Self-Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Verify mcp-guard passes approved manifest and blocks unapproved
+        run: |
+          INPUT_MANIFEST_PATHS="infra/mcp-guard/example-approved.json" \
+          INPUT_ALLOWLIST_PATH="infra/mcp-guard/approved-servers.json" \
+          node .github/actions/mcp-guard/guard.mjs
+
+  # ---------------------------------------------------------------------------
+  # Release Metadata & Tag Validation
+  # ---------------------------------------------------------------------------
+  prepare-release:
+    name: Prepare Release Metadata
+    needs:
+      - secret-scan
+      - security-scans
+      - node-checks
+      - ai-checks
+      - mcp-guard-selftest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      publish: ${{ steps.meta.outputs.publish }}
+    steps:
+      - name: Validate semver tag and compute release flags
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          FULL_REF: ${{ github.ref }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$INPUT_TAG"
+            PUBLISH="false"
+          else
+            TAG="$REF_NAME"
+            if [[ "$FULL_REF" == refs/tags/v* ]]; then
+              PUBLISH="true"
+            else
+              PUBLISH="false"
+            fi
+          fi
+
+          if ! [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag '$TAG'. Expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-prerelease."
+            exit 1
+          fi
+
+          VERSION="${TAG#v}"
+          if [[ "$VERSION" == *-* ]]; then
+            IS_PRERELEASE="true"
+          else
+            IS_PRERELEASE="false"
+          fi
+
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "is_prerelease=$IS_PRERELEASE"
+            echo "publish=$PUBLISH"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Release tag: $TAG | version: $VERSION | prerelease: $IS_PRERELEASE | publish: $PUBLISH"
+
+  # ---------------------------------------------------------------------------
+  # Build, Trivy Scan, SPDX SBOM, Push to GHCR & Sigstore Provenance Attestation
+  # ---------------------------------------------------------------------------
+  build-scan-push:
+    name: Build & Scan (${{ matrix.service }})
+    needs:
+      - prepare-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - service: web
+            context: .
+            dockerfile: infra/docker/Dockerfile.node
+            target: web
+            image: mcp-hub-web
+          - service: api
+            context: .
+            dockerfile: infra/docker/Dockerfile.node
+            target: api
+            image: mcp-hub-api
+          - service: proxy
+            context: .
+            dockerfile: infra/docker/Dockerfile.node
+            target: proxy
+            image: mcp-hub-proxy
+          - service: worker
+            context: .
+            dockerfile: infra/docker/Dockerfile.node
+            target: worker
+            image: mcp-hub-worker
+          - service: ai
+            context: services/ai
+            dockerfile: services/ai/Dockerfile
+            target: ""
+            image: mcp-hub-ai
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Log in to GitHub Container Registry
+        if: needs.prepare-release.outputs.publish == 'true'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ${{ env.IMAGE_REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata (tags and OCI labels)
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=${{ needs.prepare-release.outputs.tag }}
+            type=raw,value=${{ needs.prepare-release.outputs.version }}
+            type=raw,value=latest,enable=${{ needs.prepare-release.outputs.is_prerelease == 'false' }}
+
+      # Intentionally passes zero secret build-args (no API keys, Firebase private keys, SMTP passwords, or .env).
+      - name: Build ${{ matrix.service }} image (load locally for scanning before push)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          platforms: linux/amd64
+          load: true
+          push: false
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+      - name: Prepare image ref and release-assets directory
+        id: img
+        env:
+          IMAGE_NAME: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_OWNER }}/${{ matrix.image }}
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          echo "name=$IMAGE_NAME" >> "$GITHUB_OUTPUT"
+          echo "ref=${IMAGE_NAME}:${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Trivy image scan (SARIF report, HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.img.outputs.ref }}
+          format: sarif
+          output: release-assets/trivy-${{ matrix.service }}.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Trivy image scan (table report, HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.img.outputs.ref }}
+          format: table
+          output: release-assets/trivy-${{ matrix.service }}.txt
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Summarize Trivy findings
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib
+
+          service = os.environ["SERVICE"]
+          sarif_path = pathlib.Path(f"release-assets/trivy-{service}.sarif")
+          summary_path = pathlib.Path(f"release-assets/trivy-summary-{service}.txt")
+
+          high = critical = other = 0
+          if sarif_path.is_file():
+              data = json.loads(sarif_path.read_text(encoding="utf-8"))
+              for run in data.get("runs", []):
+                  rule_levels = {}
+                  for rule in run.get("tool", {}).get("driver", {}).get("rules", []):
+                      tags = [t.lower() for t in rule.get("properties", {}).get("tags", [])]
+                      sev = rule.get("properties", {}).get("security-severity")
+                      if "critical" in tags or (sev and float(sev) >= 9.0):
+                          rule_levels[rule["id"]] = "CRITICAL"
+                      elif "high" in tags or (sev and float(sev) >= 7.0):
+                          rule_levels[rule["id"]] = "HIGH"
+                  for res in run.get("results", []):
+                      lvl = rule_levels.get(res.get("ruleId", ""), "")
+                      if lvl == "CRITICAL":
+                          critical += 1
+                      elif lvl == "HIGH":
+                          high += 1
+                      else:
+                          other += 1
+
+          line = f"{service}: CRITICAL={critical}, HIGH={high}, OTHER={other} (ignore-unfixed=true)"
+          summary_path.write_text(line + "\n", encoding="utf-8")
+          print(line)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(f"### Trivy Scan — `{service}`\n\n- {line}\n")
+          PY
+
+      - name: Generate SPDX JSON SBOM
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0.24.0
+        with:
+          image: ${{ steps.img.outputs.ref }}
+          format: spdx-json
+          output-file: release-assets/sbom-${{ matrix.service }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Push scanned image tags to GHCR and record digest
+        id: push
+        if: needs.prepare-release.outputs.publish == 'true'
+        env:
+          IMAGE_NAME: ${{ steps.img.outputs.name }}
+          IMAGE_REF: ${{ steps.img.outputs.ref }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            echo "Pushing $tag"
+            docker push "$tag"
+          done <<< "$TAGS"
+
+          DIGEST="$(docker inspect --format='{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE_REF" \
+            | awk -F'@' -v img="$IMAGE_NAME" '$1 == img { print $2; exit }')"
+          if [ -z "$DIGEST" ]; then
+            DIGEST="$(docker buildx imagetools inspect "$IMAGE_REF" --format '{{json .Manifest.Digest}}' | tr -d '"')"
+          fi
+          if ! [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Failed to resolve valid sha256 digest for $IMAGE_REF (got '$DIGEST')"
+            exit 1
+          fi
+
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
+          printf '%s %s@%s\n' "$SERVICE" "$IMAGE_NAME" "$DIGEST" > "release-assets/digest-${SERVICE}.txt"
+          echo "Resolved digest: ${IMAGE_NAME}@${DIGEST}"
+
+      - name: Record dry-run placeholder digest
+        if: needs.prepare-release.outputs.publish != 'true'
+        env:
+          IMAGE_NAME: ${{ steps.img.outputs.name }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          printf '%s %s@DRY_RUN_NOT_PUSHED\n' "$SERVICE" "$IMAGE_NAME" > "release-assets/digest-${SERVICE}.txt"
+
+      - name: Attest build provenance (Sigstore / SLSA)
+        id: attest
+        if: needs.prepare-release.outputs.publish == 'true'
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
+        with:
+          subject-name: ${{ steps.img.outputs.name }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          show-summary: true
+
+      - name: Capture provenance attestation bundle
+        if: needs.prepare-release.outputs.publish == 'true'
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          if [ -n "$BUNDLE_PATH" ] && [ -f "$BUNDLE_PATH" ]; then
+            cp "$BUNDLE_PATH" "release-assets/provenance-${SERVICE}.sigstore.json"
+          fi
+
+      - name: Upload per-service release assets
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-assets-${{ matrix.service }}
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Checksums, Conventional-Commit Notes & GitHub Release Publication
+  # ---------------------------------------------------------------------------
+  release:
+    name: Publish GitHub Release
+    needs:
+      - prepare-release
+      - build-scan-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - name: Download all service release assets
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: release-assets-*
+          path: dist-release
+          merge-multiple: true
+
+      - name: Consolidate image digests and compute SHA256SUMS.txt
+        run: |
+          set -euo pipefail
+          LC_ALL=C cat dist-release/digest-*.txt | LC_ALL=C sort > dist-release/image-digests.txt
+          rm -f dist-release/digest-*.txt
+
+          (
+            cd dist-release
+            find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
+              | LC_ALL=C sort \
+              | xargs -r sha256sum > SHA256SUMS.txt
+            sha256sum -c SHA256SUMS.txt
+          )
+
+      - name: Generate conventional-commit release notes
+        env:
+          RELEASE_TAG: ${{ needs.prepare-release.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          IS_PRERELEASE: ${{ needs.prepare-release.outputs.is_prerelease }}
+          PUBLISH: ${{ needs.prepare-release.outputs.publish }}
+          IMAGE_REGISTRY: ${{ env.IMAGE_REGISTRY }}
+          IMAGE_OWNER: ${{ env.IMAGE_OWNER }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess
+
+          tag = os.environ["RELEASE_TAG"]
+          version = os.environ["RELEASE_VERSION"]
+          is_pre = os.environ["IS_PRERELEASE"] == "true"
+          publish = os.environ["PUBLISH"] == "true"
+          registry = os.environ["IMAGE_REGISTRY"]
+          owner = os.environ["IMAGE_OWNER"]
+
+          def git(*args: str) -> str:
+              return subprocess.check_output(["git", *args], text=True, errors="replace").strip()
+
+          # Find previous v*.*.* tag excluding the current tag.
+          all_tags = [t for t in git("tag", "--list", "v*.*.*", "--sort=-v:refname").splitlines() if t and t != tag]
+          prev_tag = all_tags[0] if all_tags else ""
+          rev_range = f"{prev_tag}..HEAD" if prev_tag else "HEAD"
+
+          raw_log = git("log", rev_range, "--no-merges", "--format=%H%x1f%s%x1f%b%x1e")
+          sections = {
+              "breaking": [],
+              "feat": [],
+              "fix": [],
+              "security": [],
+              "perf": [],
+              "refactor": [],
+              "docs": [],
+              "ci": [],
+              "other": [],
+          }
+          titles = {
+              "breaking": "Breaking Changes",
+              "feat": "Features",
+              "fix": "Bug Fixes",
+              "security": "Security",
+              "perf": "Performance",
+              "refactor": "Refactoring",
+              "docs": "Documentation",
+              "ci": "CI & Build",
+              "other": "Maintenance & Tests",
+          }
+
+          conv_re = re.compile(r"^(?P<type>[a-zA-Z]+)(?:\((?P<scope>[^)]+)\))?(?P<bang>!)?:\s*(?P<desc>.+)$")
+          for entry in raw_log.split("\x1e"):
+              entry = entry.strip()
+              if not entry:
+                  continue
+              parts = entry.split("\x1f")
+              sha = parts[0][:7]
+              subject = parts[1].strip() if len(parts) > 1 else ""
+              body = parts[2].strip() if len(parts) > 2 else ""
+              if not subject:
+                  continue
+              m = conv_re.match(subject)
+              is_breaking = "BREAKING CHANGE:" in body or "BREAKING-CHANGE:" in body
+              if m:
+                  ctype = m.group("type").lower()
+                  scope = m.group("scope")
+                  desc = m.group("desc").strip()
+                  is_breaking = is_breaking or bool(m.group("bang"))
+                  bullet = f"- **{scope}**: {desc} (`{sha}`)" if scope else f"- {desc} (`{sha}`)"
+                  if ctype in ("feat", "fix", "security", "perf", "refactor", "docs"):
+                      sections[ctype].append(bullet)
+                  elif ctype in ("ci", "build"):
+                      sections["ci"].append(bullet)
+                  else:
+                      sections["other"].append(bullet)
+              else:
+                  bullet = f"- {subject} (`{sha}`)"
+                  sections["other"].append(bullet)
+              if is_breaking:
+                  sections["breaking"].append(bullet)
+
+          dist_dir = pathlib.Path("dist-release")
+          digests_file = dist_dir / "image-digests.txt"
+          digest_rows = []
+          if digests_file.is_file():
+              for line in digests_file.read_text(encoding="utf-8").splitlines():
+                  parts = line.split(None, 1)
+                  if len(parts) == 2:
+                      svc, ref = parts
+                      tags_str = f"`{tag}`, `{version}`" if is_pre else f"`{tag}`, `{version}`, `latest`"
+                      digest_rows.append(f"| `{svc}` | {tags_str} | `{ref}` |")
+
+          trivy_lines = []
+          for p in sorted(dist_dir.glob("trivy-summary-*.txt")):
+              trivy_lines.append(f"- {p.read_text(encoding='utf-8').strip()}")
+
+          # Surface any documented NOT TESTED / NOT DONE notes from docs/RELEASE_NOTES.md if present.
+          known_gaps = []
+          notes_doc = pathlib.Path("docs/RELEASE_NOTES.md")
+          if notes_doc.is_file():
+              for line in notes_doc.read_text(encoding="utf-8", errors="replace").splitlines():
+                  if "NOT TESTED" in line or "NOT DONE" in line:
+                      known_gaps.append(line.strip())
+
+          out = [f"## MCP Hub {tag}"]
+          if prev_tag:
+              out.append(f"\nChanges since `{prev_tag}`:")
+          else:
+              out.append("\nInitial release changelog:")
+
+          has_commits = False
+          for key in ["breaking", "feat", "fix", "security", "perf", "refactor", "docs", "ci", "other"]:
+              items = sections[key]
+              if not items:
+                  continue
+              has_commits = True
+              out.append(f"\n### {titles[key]}\n")
+              out.extend(items)
+          if not has_commits:
+              out.append("\n- No non-merge commits found in range.")
+
+          out.append("\n### Container Images (GHCR)\n")
+          out.append("| Service | Tags | Digest |")
+          out.append("| --- | --- | --- |")
+          out.extend(digest_rows)
+
+          out.append("\n### Security Scan Summary (Trivy HIGH/CRITICAL, fixable only)\n")
+          out.extend(trivy_lines if trivy_lines else ["- No Trivy summaries generated."])
+
+          out.append("\n### Known Gaps (`NOT TESTED` / `NOT DONE`)\n")
+          if known_gaps:
+              for g in known_gaps:
+                  out.append(g if g.startswith("-") else f"- {g}")
+          else:
+              out.append("- None recorded in `docs/RELEASE_NOTES.md` at tag time. Review the release verification checklist before production rollout.")
+
+          out.append("\n### Supply-Chain Artifacts & Verification\n")
+          out.append("Attached to this release:")
+          out.append("- `sbom-<service>.spdx.json` — SPDX JSON SBOM for each of the 5 images")
+          out.append("- `trivy-<service>.sarif` & `trivy-<service>.txt` — Trivy vulnerability reports")
+          out.append("- `image-digests.txt` — Immutable SHA-256 digests for all published images")
+          if publish:
+              out.append("- `provenance-<service>.sigstore.json` — Sigstore/SLSA build provenance bundles (when emitted)")
+          out.append("- `SHA256SUMS.txt` — SHA-256 checksums covering all attached assets")
+          out.append("\nVerify downloaded assets:")
+          out.append("```sh")
+          out.append("sha256sum -c SHA256SUMS.txt")
+          out.append(f"gh attestation verify oci://{registry}/{owner}/mcp-hub-api:{tag} --owner {owner}")
+          out.append("```")
+
+          text = "\n".join(out) + "\n"
+          pathlib.Path("release-notes.md").write_text(text, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+              fh.write(text)
+          print(text)
+          PY
+
+      - name: Create GitHub Release and attach artifacts
+        if: needs.prepare-release.outputs.publish == 'true'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ needs.prepare-release.outputs.tag }}
+          name: MCP Hub ${{ needs.prepare-release.outputs.tag }}
+          body_path: release-notes.md
+          prerelease: ${{ needs.prepare-release.outputs.is_prerelease == 'true' }}
+          make_latest: ${{ needs.prepare-release.outputs.is_prerelease == 'false' && 'true' || 'false' }}
+          files: dist-release/*
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          generate_release_notes: false
