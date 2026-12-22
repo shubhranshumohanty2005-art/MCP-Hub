@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/shubhranshumohanty2005-art/MCP-Hub/security/advisories/new
+    about: Do NOT use public issues for vulnerabilities. See SECURITY.md for disclosure guidelines.
+  - name: Security Policy (SECURITY.md)
+    url: https://github.com/shubhranshumohanty2005-art/MCP-Hub/blob/main/SECURITY.md
+    about: Supported versions, scope, response expectations, and security model.
+  - name: Contributing Guide (CONTRIBUTING.md)
+    url: https://github.com/shubhranshumohanty2005-art/MCP-Hub/blob/main/CONTRIBUTING.md
+    about: Local Docker setup, conventions, verification checks, and Gitleaks hooks.

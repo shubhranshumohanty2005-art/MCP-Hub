@@ -1,0 +1,56 @@
+name: Feature request
+description: Propose a new feature, scanner check, policy rule, or documentation improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Registry / API (apps/api)
+        - MCP Proxy / Policy Engine (apps/proxy, packages/policy-engine)
+        - Scanners / Sandbox (apps/worker, packages/sandbox-runner)
+        - AI / ML Service (services/ai)
+        - Web Console / Landing Page (apps/web)
+        - CI / mcp-guard / Observability
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem statement
+      description: What security gap, workflow friction, or missing capability does this address?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior, API/UI surface, or configuration you would like to see.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any existing features, workarounds, or alternative designs you evaluated.
+
+  - type: textarea
+    id: security_impact
+    attributes:
+      label: Security & privacy considerations
+      description: Does this affect fail-closed defaults, sandbox isolation, secret handling, or RBAC?
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to submit a pull request for this feature.
+          required: false
