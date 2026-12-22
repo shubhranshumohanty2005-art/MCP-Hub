@@ -1,0 +1,659 @@
+openapi: 3.1.0
+info:
+  title: MCP Hub AI & ML Service
+  version: 1.0.0
+  description: |
+    Python FastAPI service (`services/ai`) providing embeddings, Qdrant semantic search,
+    tool description poisoning classification, capability tagging, anomaly scoring,
+    server clustering, finding explanations, and grounded RAG assistant.
+
+    Security invariant: Untrusted text is strictly delimited, LLMs receive ZERO tools,
+    outputs are schema-validated, and this service NEVER makes allow/block decisions.
+servers:
+  - url: http://localhost:8000
+    description: Local Docker Compose / dev server
+
+security:
+  - InternalBearer: []
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Alive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthResponse" }
+
+  /ready:
+    get:
+      operationId: getReady
+      summary: Readiness probe (embedding model + Qdrant reachability)
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthResponse" }
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthResponse" }
+
+  /metrics:
+    get:
+      operationId: getMetrics
+      summary: Prometheus metrics endpoint
+      security: []
+      responses:
+        "200":
+          description: Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                $ref: "#/components/schemas/MetricsResponse"
+
+  /models/status:
+    get:
+      operationId: getModelsStatus
+      summary: Report loaded embedding/classifier models and verified LLM provider status
+      responses:
+        "200":
+          description: Model & provider status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ModelsStatusResponse" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /embed:
+    post:
+      operationId: createEmbeddings
+      summary: Compute dense embeddings and optionally upsert into Qdrant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmbedRequest" }
+      responses:
+        "200":
+          description: Embeddings generated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmbedResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /search:
+    post:
+      operationId: semanticSearch
+      summary: Semantic vector search over Qdrant index
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchRequest" }
+      responses:
+        "200":
+          description: Ranked search hits
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /classify-description:
+    post:
+      operationId: classifyDescription
+      summary: Classify tool descriptions for poisoning / prompt injection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassifyDescriptionRequest" }
+      responses:
+        "200":
+          description: Classification scores and signal flags
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClassifyDescriptionResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /tag-capabilities:
+    post:
+      operationId: tagCapabilities
+      summary: Infer read / write / network / destructive capabilities for tools
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TagCapabilitiesRequest" }
+      responses:
+        "200":
+          description: Inferred capability tags with confidence scores
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagCapabilitiesResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /anomaly/score:
+    post:
+      operationId: scoreAnomaly
+      summary: Score a tool call's sequence & argument anomaly (never returns allow/block)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnomalyScoreRequest" }
+      responses:
+        "200":
+          description: Anomaly score in [0, 1]
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnomalyScoreResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /cluster:
+    post:
+      operationId: clusterServers
+      summary: Cluster similar or potentially typosquatted MCP servers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClusterRequest" }
+      responses:
+        "200":
+          description: Clusters and typosquat suspect pairs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClusterResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /explain:
+    post:
+      operationId: explainFinding
+      summary: Plain-language explanation of a security finding (untrusted evidence delimited, no tools)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExplainRequest" }
+      responses:
+        "200":
+          description: Grounded plain-language explanation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExplainResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /assistant:
+    post:
+      operationId: askAssistant
+      summary: RAG security assistant answering questions with cited evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AssistantRequest" }
+      responses:
+        "200":
+          description: Cited answer; explicitly notes missing evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+  securitySchemes:
+    InternalBearer:
+      type: http
+      scheme: bearer
+      description: Shared INTERNAL_SERVICE_TOKEN between api/worker/proxy and ai service
+
+  responses:
+    BadRequest:
+      description: Invalid request payload
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Unauthorized:
+      description: Missing or invalid internal service token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ValidationError:
+      description: Schema validation failed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ServiceUnavailable:
+      description: Required dependency or LLM provider unavailable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  schemas:
+    Capability:
+      type: string
+      enum: [read, write, network, destructive]
+
+    PoisonLabel:
+      type: string
+      enum: [benign, suspicious, malicious]
+
+    CitationType:
+      type: string
+      enum: [finding, cve, server, doc]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+            requestId: { type: string }
+
+    HealthResponse:
+      type: object
+      required: [status, service, timestamp]
+      properties:
+        status: { type: string, enum: [ok, degraded, error] }
+        service: { type: string }
+        version: { type: string }
+        checks: { type: object, additionalProperties: { type: string } }
+        timestamp: { type: string, format: date-time }
+
+    MetricsResponse:
+      type: string
+      description: Prometheus text exposition format
+
+    LlmProviderStatus:
+      type: object
+      required: [provider, configured, verified]
+      properties:
+        provider: { type: string, enum: [nvidia, groq] }
+        configured: { type: boolean }
+        model: { type: string, nullable: true }
+        verified: { type: boolean }
+        error: { type: string, nullable: true }
+
+    ModelsStatusResponse:
+      type: object
+      required: [embeddingModel, embeddingDim, classifierMode, qdrantConnected, llmProviders]
+      properties:
+        embeddingModel: { type: string }
+        embeddingDim: { type: integer }
+        classifierMode: { type: string, enum: [distilbert, baseline] }
+        qdrantConnected: { type: boolean }
+        llmProviders:
+          type: array
+          items: { $ref: "#/components/schemas/LlmProviderStatus" }
+
+    EmbedItem:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string, minLength: 1 }
+        text: { type: string, minLength: 1, maxLength: 16000 }
+        payload: { type: object, additionalProperties: true }
+
+    EmbedRequest:
+      type: object
+      required: [items]
+      properties:
+        collection: { type: string, default: "mcp_servers" }
+        upsert: { type: boolean, default: false }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items: { $ref: "#/components/schemas/EmbedItem" }
+
+    EmbedVector:
+      type: object
+      required: [id, embedding]
+      properties:
+        id: { type: string }
+        embedding:
+          type: array
+          items: { type: number }
+
+    EmbedResponse:
+      type: object
+      required: [model, dimension, vectors]
+      properties:
+        model: { type: string }
+        dimension: { type: integer }
+        upsertedCount: { type: integer, default: 0 }
+        vectors:
+          type: array
+          items: { $ref: "#/components/schemas/EmbedVector" }
+
+    SearchRequest:
+      type: object
+      required: [query]
+      properties:
+        collection: { type: string, default: "mcp_servers" }
+        query: { type: string, minLength: 1, maxLength: 2000 }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        scoreThreshold: { type: number, minimum: 0, maximum: 1 }
+        filter: { type: object, additionalProperties: true }
+
+    SearchResultItem:
+      type: object
+      required: [id, score, payload]
+      properties:
+        id: { type: string }
+        score: { type: number }
+        payload: { type: object, additionalProperties: true }
+
+    SearchResponse:
+      type: object
+      required: [model, results]
+      properties:
+        model: { type: string }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/SearchResultItem" }
+
+    ClassifyDescriptionItem:
+      type: object
+      required: [id, name, description]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string, maxLength: 16000 }
+
+    ClassifyDescriptionRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items: { $ref: "#/components/schemas/ClassifyDescriptionItem" }
+
+    ClassifyDescriptionResult:
+      type: object
+      required: [id, score, label, signals]
+      properties:
+        id: { type: string }
+        score: { type: number, minimum: 0, maximum: 1 }
+        label: { $ref: "#/components/schemas/PoisonLabel" }
+        signals:
+          type: array
+          items: { type: string }
+
+    ClassifyDescriptionResponse:
+      type: object
+      required: [modelUsed, results]
+      properties:
+        modelUsed: { type: string }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/ClassifyDescriptionResult" }
+
+    TagCapabilityTool:
+      type: object
+      required: [name, description]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        inputSchema: { type: object, additionalProperties: true }
+
+    TagCapabilitiesRequest:
+      type: object
+      required: [tools]
+      properties:
+        tools:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items: { $ref: "#/components/schemas/TagCapabilityTool" }
+
+    TagCapabilitiesResult:
+      type: object
+      required: [name, capabilities, confidence, reasons]
+      properties:
+        name: { type: string }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        reasons:
+          type: array
+          items: { type: string }
+
+    TagCapabilitiesResponse:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/TagCapabilitiesResult" }
+
+    AnomalyScoreRequest:
+      type: object
+      required: [agentId, serverSlug, toolName]
+      properties:
+        agentId: { type: string }
+        serverSlug: { type: string }
+        toolName: { type: string }
+        argumentsSummary: { type: object, additionalProperties: true }
+        recentTools:
+          type: array
+          maxItems: 50
+          items: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    AnomalyScoreResponse:
+      type: object
+      required: [score, isAnomalous, reasons, modelUsed]
+      properties:
+        score: { type: number, minimum: 0, maximum: 1 }
+        isAnomalous: { type: boolean }
+        reasons:
+          type: array
+          items: { type: string }
+        modelUsed: { type: string }
+
+    ClusterServerInput:
+      type: object
+      required: [id, slug, name, description]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        toolNames:
+          type: array
+          items: { type: string }
+
+    ClusterRequest:
+      type: object
+      required: [servers]
+      properties:
+        servers:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { $ref: "#/components/schemas/ClusterServerInput" }
+        distanceThreshold: { type: number, minimum: 0.05, maximum: 1.0, default: 0.35 }
+
+    ClusterGroup:
+      type: object
+      required: [clusterId, memberIds, representativeName]
+      properties:
+        clusterId: { type: string }
+        memberIds:
+          type: array
+          items: { type: string }
+        representativeName: { type: string }
+
+    TyposquatPair:
+      type: object
+      required: [sourceId, targetId, nameSimilarity, semanticSimilarity]
+      properties:
+        sourceId: { type: string }
+        targetId: { type: string }
+        nameSimilarity: { type: number, minimum: 0, maximum: 1 }
+        semanticSimilarity: { type: number, minimum: 0, maximum: 1 }
+
+    ClusterResponse:
+      type: object
+      required: [clusters, typosquatPairs]
+      properties:
+        clusters:
+          type: array
+          items: { $ref: "#/components/schemas/ClusterGroup" }
+        typosquatPairs:
+          type: array
+          items: { $ref: "#/components/schemas/TyposquatPair" }
+
+    ExplainRequest:
+      type: object
+      required: [findingId, title, category, severity, description]
+      properties:
+        findingId: { type: string }
+        title: { type: string }
+        category: { type: string }
+        severity: { type: string }
+        description: { type: string }
+        evidence: { type: string, maxLength: 4000 }
+        owaspLlm:
+          type: array
+          items: { type: string }
+        cveIds:
+          type: array
+          items: { type: string }
+
+    ExplainResponse:
+      type: object
+      required: [findingId, explanation, remediation, citations, modelUsed]
+      properties:
+        findingId: { type: string }
+        explanation: { type: string }
+        remediation: { type: string }
+        citations:
+          type: array
+          items: { type: string }
+        modelUsed: { type: string }
+
+    AssistantServerContext:
+      type: object
+      properties:
+        name: { type: string }
+        status: { type: string }
+        riskScore: { type: number, minimum: 0, maximum: 100 }
+        riskTier: { type: string }
+        capabilities:
+          type: array
+          items: { $ref: "#/components/schemas/Capability" }
+
+    AssistantFindingContext:
+      type: object
+      required: [id, title, severity, category]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        severity: { type: string }
+        category: { type: string }
+        description: { type: string }
+        owaspLlm:
+          type: array
+          items: { type: string }
+        cveIds:
+          type: array
+          items: { type: string }
+
+    AssistantRequest:
+      type: object
+      required: [question]
+      properties:
+        question: { type: string, minLength: 3, maxLength: 2000 }
+        serverId: { type: string }
+        serverContext: { $ref: "#/components/schemas/AssistantServerContext" }
+        findings:
+          type: array
+          maxItems: 100
+          items: { $ref: "#/components/schemas/AssistantFindingContext" }
+
+    Citation:
+      type: object
+      required: [id, type, label]
+      properties:
+        id: { type: string }
+        type: { $ref: "#/components/schemas/CitationType" }
+        label: { type: string }
+        url: { type: string, nullable: true }
+
+    AssistantResponse:
+      type: object
+      required: [answer, citations, evidenceComplete, modelUsed]
+      properties:
+        answer: { type: string }
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/Citation" }
+        evidenceComplete: { type: boolean }
+        missingEvidenceNote: { type: string, nullable: true }
+        modelUsed: { type: string }

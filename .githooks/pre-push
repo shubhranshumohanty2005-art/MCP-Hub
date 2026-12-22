@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.24.3"
+
+if ! command -v docker >/dev/null 2>&1; then
+  echo "[gitleaks pre-push] ERROR: docker is required to run $GITLEAKS_IMAGE" >&2
+  exit 1
+fi
+
+TOPLEVEL="$(git rev-parse --show-toplevel)"
+GIT_DIR_RAW="$(git rev-parse --git-dir)"
+COMMON_DIR_RAW="$(git rev-parse --git-common-dir)"
+
+GIT_DIR_ABS="$(cd "$GIT_DIR_RAW" && pwd)"
+COMMON_DIR_ABS="$(cd "$COMMON_DIR_RAW" && pwd)"
+
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL="*"
+
+to_host_path() {
+  if command -v cygpath >/dev/null 2>&1; then
+    cygpath -m "$1"
+  else
+    printf '%s' "$1"
+  fi
+}
+
+HOST_TOPLEVEL="$(to_host_path "$TOPLEVEL")"
+HOST_COMMON="$(to_host_path "$COMMON_DIR_ABS")"
+
+echo "[gitleaks pre-push] Scanning full git history with $GITLEAKS_IMAGE ..."
+
+if [ -d "$TOPLEVEL/.git" ]; then
+  docker run --rm \
+    -v "${HOST_TOPLEVEL}:/repo:ro" \
+    -w /repo \
+    "$GITLEAKS_IMAGE" \
+    git --redact --no-banner --verbose /repo
+else
+  WORKTREE_REL="${GIT_DIR_ABS#"$COMMON_DIR_ABS"/}"
+  docker run --rm \
+    -v "${HOST_TOPLEVEL}:/repo:ro" \
+    -v "${HOST_COMMON}:/git-common:ro" \
+    -e "GIT_DIR=/git-common/${WORKTREE_REL}" \
+    -e "GIT_COMMON_DIR=/git-common" \
+    -e "GIT_WORK_TREE=/repo" \
+    -w /repo \
+    "$GITLEAKS_IMAGE" \
+    git --redact --no-banner --verbose /repo
+fi

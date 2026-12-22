@@ -1,0 +1,20 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: "api"
+    static_configs:
+      - targets: ["api:4000"]
+  - job_name: "proxy"
+    static_configs:
+      - targets: ["proxy:4100"]
+  - job_name: "worker"
+    static_configs:
+      - targets: ["worker:4200"]
+  - job_name: "ai"
+    static_configs:
+      - targets: ["ai:8000"]
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]

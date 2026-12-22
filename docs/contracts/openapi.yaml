@@ -1,0 +1,1640 @@
+openapi: 3.1.0
+info:
+  title: MCP Hub REST API
+  version: 1.0.0
+  description: |
+    Control plane REST API for MCP Hub (`apps/api`).
+    Every `/api/v1/**` route except `/auth/otp/*` requires a valid Firebase ID token
+    in `Authorization: Bearer <id_token>`. Role requirements are enforced server-side.
+servers:
+  - url: http://localhost:4000
+    description: Local Docker Compose / dev server
+
+tags:
+  - name: Health
+  - name: Auth
+  - name: Users
+  - name: Dashboard
+  - name: Servers
+  - name: Versions
+  - name: Tools
+  - name: Scans
+  - name: Findings
+  - name: Policies
+  - name: Approvals
+  - name: Alerts
+  - name: Audit
+  - name: Traces
+  - name: Agents
+  - name: Assistant
+
+security:
+  - FirebaseBearer: []
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Service alive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /ready:
+    get:
+      tags: [Health]
+      summary: Readiness probe (MongoDB & Redis)
+      security: []
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        "503":
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /metrics:
+    get:
+      tags: [Health]
+      summary: Prometheus metrics scrape endpoint
+      security: []
+      responses:
+        "200":
+          description: Prometheus text exposition format
+          content:
+            text/plain:
+              schema:
+                type: string
+
+  /api/v1/auth/otp/request:
+    post:
+      tags: [Auth]
+      summary: Request a 6-digit Email OTP (identical response whether account exists or not)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Generic success message (rate-limit cooldown enforced)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, cooldownSeconds]
+                properties:
+                  message: { type: string }
+                  cooldownSeconds: { type: integer, example: 60 }
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/auth/otp/verify:
+    post:
+      tags: [Auth]
+      summary: Verify 6-digit Email OTP and receive a Firebase custom token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email: { type: string, format: email }
+                code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200":
+          description: OTP verified; exchange customToken with Firebase Client SDK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customToken, user]
+                properties:
+                  customToken: { type: string }
+                  user: { $ref: "#/components/schemas/User" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: "Get current authenticated user profile & role (required role: developer+)"
+      x-required-role: [developer, reviewer, admin]
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/users:
+    get:
+      tags: [Users]
+      summary: "List users (required role: admin)"
+      x-required-role: [admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: role
+          in: query
+          schema: { $ref: "#/components/schemas/Role" }
+        - name: search
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/User" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/users/{userId}/role:
+    patch:
+      tags: [Users]
+      summary: "Update a user's RBAC role (required role: admin)"
+      x-required-role: [admin]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: { $ref: "#/components/schemas/Role" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: "Aggregated metrics for security dashboard (required role: developer+)"
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - name: windowHours
+          in: query
+          schema: { type: integer, default: 24, minimum: 1, maximum: 720 }
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardSummary" }
+
+  /api/v1/servers:
+    get:
+      tags: [Servers]
+      summary: "List or semantically search MCP servers (required role: developer+)"
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: q
+          in: query
+          description: Search query (keyword or semantic when mode=semantic)
+          schema: { type: string }
+        - name: mode
+          in: query
+          schema: { type: string, enum: [keyword, semantic], default: keyword }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ServerStatus" }
+        - name: riskTier
+          in: query
+          schema: { $ref: "#/components/schemas/RiskTier" }
+        - name: capability
+          in: query
+          schema: { $ref: "#/components/schemas/Capability" }
+      responses:
+        "200":
+          description: Paginated servers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items, searchModeUsed]
+                    properties:
+                      searchModeUsed: { type: string, enum: [keyword, semantic] }
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Server" }
+    post:
+      tags: [Servers]
+      summary: Register/import a server from Git URL or manifest (SSRF-protected, no code exec; developer+)
+      x-required-role: [developer, reviewer, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServerImportRequest" }
+      responses:
+        "201":
+          description: Server created and initial scan queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [server, version, scan]
+                properties:
+                  server: { $ref: "#/components/schemas/Server" }
+                  version: { $ref: "#/components/schemas/ServerVersion" }
+                  scan: { $ref: "#/components/schemas/Scan" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/v1/servers/graph:
+    get:
+      tags: [Servers]
+      summary: Permission graph nodes and edges from Agents -> Servers -> Tools (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - name: agentId
+          in: query
+          schema: { type: string }
+        - name: serverId
+          in: query
+          schema: { type: string }
+        - name: decision
+          in: query
+          schema: { $ref: "#/components/schemas/Decision" }
+      responses:
+        "200":
+          description: React Flow compatible graph payload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PermissionGraph" }
+
+  /api/v1/servers/{serverId}:
+    get:
+      tags: [Servers]
+      summary: Get server details (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+      responses:
+        "200":
+          description: Server details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Server" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+    patch:
+      tags: [Servers]
+      summary: Update server metadata/tags (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                description: { type: string, maxLength: 4000 }
+                tags: { type: array, items: { type: string } }
+                transport: { $ref: "#/components/schemas/TransportType" }
+                upstreamUrl: { type: string, format: uri }
+      responses:
+        "200":
+          description: Updated server
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Server" }
+    delete:
+      tags: [Servers]
+      summary: Archive server (admin only)
+      x-required-role: [admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+      responses:
+        "204":
+          description: Archived
+
+  /api/v1/servers/{serverId}/review:
+    post:
+      tags: [Servers]
+      summary: Approve, reject, or revoke a server version with reason (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId, action, reason]
+              properties:
+                versionId: { type: string }
+                action: { type: string, enum: [approve, reject, revoke] }
+                reason: { type: string, minLength: 3, maxLength: 1000 }
+      responses:
+        "200":
+          description: Updated server & version
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [server, version]
+                properties:
+                  server: { $ref: "#/components/schemas/Server" }
+                  version: { $ref: "#/components/schemas/ServerVersion" }
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/v1/servers/{serverId}/versions:
+    get:
+      tags: [Versions]
+      summary: List versions for a server (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+      responses:
+        "200":
+          description: Versions list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ServerVersion" }
+
+  /api/v1/servers/{serverId}/versions/{versionId}/diff:
+    get:
+      tags: [Versions]
+      summary: Side-by-side diff against another version (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: baseVersionId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Diff payload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/VersionDiff" }
+
+  /api/v1/servers/{serverId}/tools:
+    get:
+      tags: [Tools]
+      summary: List tools for a server version (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/ServerId"
+        - name: versionId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Tools list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/ToolDefinition" }
+
+  /api/v1/scans:
+    get:
+      tags: [Scans]
+      summary: List scans (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: serverId
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ScanStatus" }
+      responses:
+        "200":
+          description: Paginated scans
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Scan" }
+    post:
+      tags: [Scans]
+      summary: Trigger scan for a server version (developer+)
+      x-required-role: [developer, reviewer, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [serverId, versionId]
+              properties:
+                serverId: { type: string }
+                versionId: { type: string }
+                scanType: { type: string, enum: [static, sandbox, diff, full], default: full }
+      responses:
+        "202":
+          description: Scan queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Scan" }
+
+  /api/v1/scans/{scanId}:
+    get:
+      tags: [Scans]
+      summary: Get scan details & sandbox timeline (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - name: scanId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Scan details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Scan" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/findings:
+    get:
+      tags: [Findings]
+      summary: List findings with filters (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: serverId
+          in: query
+          schema: { type: string }
+        - name: versionId
+          in: query
+          schema: { type: string }
+        - name: scanId
+          in: query
+          schema: { type: string }
+        - name: severity
+          in: query
+          schema: { $ref: "#/components/schemas/Severity" }
+        - name: category
+          in: query
+          schema: { $ref: "#/components/schemas/FindingCategory" }
+        - name: owaspLlm
+          in: query
+          schema: { $ref: "#/components/schemas/OwaspLlmCategory" }
+      responses:
+        "200":
+          description: Paginated findings
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Finding" }
+
+  /api/v1/findings/{findingId}/explain:
+    post:
+      tags: [Findings]
+      summary: Request plain-language AI explanation for a finding (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - name: findingId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Explanation returned from AI service
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [findingId, explanation, citations, modelUsed]
+                properties:
+                  findingId: { type: string }
+                  explanation: { type: string }
+                  remediation: { type: string }
+                  citations: { type: array, items: { type: string } }
+                  modelUsed: { type: string }
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /api/v1/policies:
+    get:
+      tags: [Policies]
+      summary: List policies (developer+)
+      x-required-role: [developer, reviewer, admin]
+      responses:
+        "200":
+          description: Policies sorted by priority
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Policy" }
+    post:
+      tags: [Policies]
+      summary: Create policy rule (reviewer+)
+      x-required-role: [reviewer, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyInput" }
+      responses:
+        "201":
+          description: Policy created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Policy" }
+
+  /api/v1/policies/test:
+    post:
+      tags: [Policies]
+      summary: Simulate policy evaluation on a sample tool call (developer+)
+      x-required-role: [developer, reviewer, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyTestRequest" }
+      responses:
+        "200":
+          description: Evaluation result with deciding rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PolicyDecision" }
+
+  /api/v1/policies/{policyId}:
+    patch:
+      tags: [Policies]
+      summary: Update policy rule (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - name: policyId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PolicyInput" }
+      responses:
+        "200":
+          description: Updated policy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Policy" }
+    delete:
+      tags: [Policies]
+      summary: Delete non-system policy rule (admin only)
+      x-required-role: [admin]
+      parameters:
+        - name: policyId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /api/v1/approvals:
+    get:
+      tags: [Approvals]
+      summary: List tool-call approval requests (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ApprovalStatus" }
+      responses:
+        "200":
+          description: Paginated approvals
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/ApprovalRequest" }
+
+  /api/v1/approvals/{approvalId}/resolve:
+    post:
+      tags: [Approvals]
+      summary: Approve or deny a pending tool call (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - name: approvalId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [approved, denied] }
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Resolved approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovalRequest" }
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/v1/alerts:
+    get:
+      tags: [Alerts]
+      summary: List security alerts (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, acknowledged, resolved] }
+        - name: severity
+          in: query
+          schema: { $ref: "#/components/schemas/Severity" }
+      responses:
+        "200":
+          description: Paginated alerts
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/Alert" }
+
+  /api/v1/alerts/{alertId}:
+    patch:
+      tags: [Alerts]
+      summary: Acknowledge or resolve an alert (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [acknowledged, resolved] }
+      responses:
+        "200":
+          description: Updated alert
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alert" }
+
+  /api/v1/audit:
+    get:
+      tags: [Audit]
+      summary: Query append-only hash-chained audit log (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: action
+          in: query
+          schema: { type: string }
+        - name: resourceType
+          in: query
+          schema: { type: string }
+        - name: traceId
+          in: query
+          schema: { type: string }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Paginated audit entries
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/AuditEntry" }
+
+  /api/v1/audit/verify:
+    get:
+      tags: [Audit]
+      summary: Verify SHA-256 hash-chain integrity across audit_log (reviewer+)
+      x-required-role: [reviewer, admin]
+      responses:
+        "200":
+          description: Verification report
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid, totalEntries, checkedAt]
+                properties:
+                  valid: { type: boolean }
+                  totalEntries: { type: integer }
+                  brokenAtSequence: { type: integer, nullable: true }
+                  reason: { type: string, nullable: true }
+                  checkedAt: { type: string, format: date-time }
+
+  /api/v1/audit/export:
+    get:
+      tags: [Audit]
+      summary: Export audit log as JSON or CSV (reviewer+)
+      x-required-role: [reviewer, admin]
+      parameters:
+        - name: format
+          in: query
+          schema: { type: string, enum: [json, csv], default: json }
+        - name: from
+          in: query
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          schema: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Exported file stream
+          content:
+            application/json:
+              schema: { type: string }
+            text/csv:
+              schema: { type: string }
+
+  /api/v1/traces:
+    get:
+      tags: [Traces]
+      summary: List tool call traces (developer+)
+      x-required-role: [developer, reviewer, admin]
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - name: agentId
+          in: query
+          schema: { type: string }
+        - name: serverId
+          in: query
+          schema: { type: string }
+        - name: decision
+          in: query
+          schema: { $ref: "#/components/schemas/Decision" }
+        - name: traceId
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Paginated tool call traces
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedMeta"
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: "#/components/schemas/ToolCallTrace" }
+
+  /api/v1/agents:
+    get:
+      tags: [Agents]
+      summary: List registered agents without secret key hashes (developer+)
+      x-required-role: [developer, reviewer, admin]
+      responses:
+        "200":
+          description: Agents list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Agent" }
+    post:
+      tags: [Agents]
+      summary: Register a new AI agent (admin only)
+      x-required-role: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 64 }
+                description: { type: string, maxLength: 500 }
+                tags: { type: array, items: { type: string } }
+                rateLimitPerMin: { type: integer, default: 60, minimum: 1, maximum: 6000 }
+      responses:
+        "201":
+          description: Agent created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Agent" }
+
+  /api/v1/agents/{agentId}/keys:
+    post:
+      tags: [Agents]
+      summary: Create an agent API key — raw key shown ONCE (admin only)
+      x-required-role: [admin]
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [label]
+              properties:
+                label: { type: string, minLength: 1, maxLength: 64 }
+                expiresInDays: { type: integer, minimum: 1, maximum: 365 }
+      responses:
+        "201":
+          description: Key created (rawKey returned ONCE)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [keyId, keyPrefix, rawKey, label, createdAt]
+                properties:
+                  keyId: { type: string }
+                  keyPrefix: { type: string }
+                  rawKey: { type: string, description: "Shown once; never stored in plaintext." }
+                  label: { type: string }
+                  createdAt: { type: string, format: date-time }
+                  expiresAt: { type: string, format: date-time, nullable: true }
+
+  /api/v1/agents/{agentId}/keys/{keyId}/revoke:
+    post:
+      tags: [Agents]
+      summary: Revoke an agent API key immediately (admin only)
+      x-required-role: [admin]
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: keyId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Key revoked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Agent" }
+
+  /api/v1/assistant/chat:
+    post:
+      tags: [Assistant]
+      summary: Ask RAG security assistant with cited findings (developer+)
+      x-required-role: [developer, reviewer, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 3, maxLength: 2000 }
+                serverId: { type: string }
+                conversationId: { type: string }
+      responses:
+        "200":
+          description: Grounded answer with clickable citations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssistantResponse" }
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+  securitySchemes:
+    FirebaseBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+    ServerId:
+      name: serverId
+      in: path
+      required: true
+      schema: { type: string }
+
+  responses:
+    BadRequest:
+      description: Validation or SSRF rejection error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Unauthorized:
+      description: Missing or invalid credentials
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Forbidden:
+      description: Insufficient RBAC role
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    Conflict:
+      description: Resource state conflict (e.g. already resolved or expired)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    RateLimited:
+      description: Rate limit or cooldown exceeded
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+    ServiceUnavailable:
+      description: Dependent service unavailable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  schemas:
+    Role:
+      type: string
+      enum: [admin, reviewer, developer]
+    ServerStatus:
+      type: string
+      enum: [pending_scan, scanning, quarantined, pending_review, approved, rejected, revoked, drift_detected, archived]
+    Severity:
+      type: string
+      enum: [info, low, medium, high, critical]
+    Capability:
+      type: string
+      enum: [read, write, network, destructive]
+    RiskTier:
+      type: string
+      enum: [safe, low, medium, high, critical]
+    Decision:
+      type: string
+      enum: [allow, block, needs_approval]
+    ApprovalStatus:
+      type: string
+      enum: [pending, approved, denied, expired]
+    ScanStatus:
+      type: string
+      enum: [queued, running, completed, failed, cancelled]
+    TransportType:
+      type: string
+      enum: [stdio, streamable_http]
+    OwaspLlmCategory:
+      type: string
+      enum: ["LLM01:2025", "LLM02:2025", "LLM03:2025", "LLM04:2025", "LLM05:2025", "LLM06:2025", "LLM07:2025", "LLM08:2025", "LLM09:2025", "LLM10:2025"]
+    FindingCategory:
+      type: string
+      enum: [sast, dependency_vuln, container_vuln, secret, capability, poisoning, typosquat, shadowing, sandbox_behavior, drift, injection]
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: { type: object, additionalProperties: true }
+            requestId: { type: string }
+
+    PaginatedMeta:
+      type: object
+      required: [page, limit, total, totalPages]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+
+    HealthResponse:
+      type: object
+      required: [status, service, timestamp]
+      properties:
+        status: { type: string, enum: [ok, degraded, error] }
+        service: { type: string }
+        version: { type: string }
+        checks:
+          type: object
+          additionalProperties: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    User:
+      type: object
+      required: [id, firebaseUid, email, emailVerified, role]
+      properties:
+        id: { type: string }
+        firebaseUid: { type: string }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        displayName: { type: string, nullable: true }
+        photoUrl: { type: string, nullable: true }
+        role: { $ref: "#/components/schemas/Role" }
+        authProviders: { type: array, items: { type: string } }
+        lastLoginAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    Server:
+      type: object
+      required: [id, slug, name, description, sourceType, transport, status, riskScore, riskTier, capabilities, tags, createdAt]
+      properties:
+        id: { type: string }
+        slug: { type: string }
+        name: { type: string }
+        description: { type: string }
+        sourceType: { type: string, enum: [git, manifest, demo, local_registry] }
+        sourceUrl: { type: string, nullable: true }
+        transport: { $ref: "#/components/schemas/TransportType" }
+        upstreamUrl: { type: string, nullable: true }
+        status: { $ref: "#/components/schemas/ServerStatus" }
+        currentVersionId: { type: string, nullable: true }
+        approvedVersionId: { type: string, nullable: true }
+        approvedBundleHash: { type: string, nullable: true }
+        riskScore: { type: number, minimum: 0, maximum: 100 }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        tags: { type: array, items: { type: string } }
+        clusterId: { type: string, nullable: true }
+        revokedReason: { type: string, nullable: true }
+        similarityScore: { type: number, nullable: true }
+        lastScannedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ServerImportRequest:
+      type: object
+      required: [name, sourceType, transport]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 80 }
+        slug: { type: string, pattern: "^[a-z0-9-]+$" }
+        description: { type: string, maxLength: 4000 }
+        sourceType: { type: string, enum: [git, manifest] }
+        sourceUrl: { type: string, format: uri }
+        version: { type: string, default: "1.0.0" }
+        transport: { $ref: "#/components/schemas/TransportType" }
+        upstreamUrl: { type: string, format: uri }
+        tags: { type: array, items: { type: string } }
+        manifest:
+          type: object
+          additionalProperties: true
+
+    RiskBreakdownItem:
+      type: object
+      required: [findingId, title, category, severity, points]
+      properties:
+        findingId: { type: string }
+        title: { type: string }
+        category: { $ref: "#/components/schemas/FindingCategory" }
+        severity: { $ref: "#/components/schemas/Severity" }
+        points: { type: number }
+        owaspLlm: { $ref: "#/components/schemas/OwaspLlmCategory" }
+
+    ServerVersion:
+      type: object
+      required: [id, serverId, version, status, riskScore, riskTier, createdAt]
+      properties:
+        id: { type: string }
+        serverId: { type: string }
+        version: { type: string }
+        gitCommit: { type: string, nullable: true }
+        bundleHash: { type: string, nullable: true }
+        status: { $ref: "#/components/schemas/ServerStatus" }
+        riskScore: { type: number }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        riskBreakdown: { type: array, items: { $ref: "#/components/schemas/RiskBreakdownItem" } }
+        permissionManifest:
+          type: object
+          properties:
+            shellExec: { type: boolean }
+            fileAccess: { type: array, items: { type: string } }
+            networkEgress: { type: array, items: { type: string } }
+            secretAccess: { type: array, items: { type: string } }
+            capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        reviewNote: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    VersionDiff:
+      type: object
+      required: [serverId, baseVersionId, targetVersionId, addedTools, removedTools, modifiedTools, approvalRevoked]
+      properties:
+        serverId: { type: string }
+        baseVersionId: { type: string, nullable: true }
+        targetVersionId: { type: string }
+        addedTools: { type: array, items: { $ref: "#/components/schemas/ToolDefinition" } }
+        removedTools: { type: array, items: { $ref: "#/components/schemas/ToolDefinition" } }
+        modifiedTools:
+          type: array
+          items:
+            type: object
+            required: [name, oldHash, newHash, changedFields]
+            properties:
+              name: { type: string }
+              oldHash: { type: string }
+              newHash: { type: string }
+              oldDescription: { type: string }
+              newDescription: { type: string }
+              changedFields: { type: array, items: { type: string } }
+        capabilitiesChanged: { type: boolean }
+        approvalRevoked: { type: boolean }
+
+    ToolDefinition:
+      type: object
+      required: [id, serverId, versionId, name, description, inputSchema, toolHash, capabilities, hasHiddenChars]
+      properties:
+        id: { type: string }
+        serverId: { type: string }
+        versionId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        inputSchema: { type: object, additionalProperties: true }
+        outputSchema: { type: object, additionalProperties: true, nullable: true }
+        toolHash: { type: string }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        poisonScore: { type: number, nullable: true }
+        poisonLabel: { type: string, enum: [benign, suspicious, malicious], nullable: true }
+        hasHiddenChars: { type: boolean }
+        hiddenCharCount: { type: integer }
+
+    Scan:
+      type: object
+      required: [id, serverId, versionId, scanType, status, progress, createdAt]
+      properties:
+        id: { type: string }
+        serverId: { type: string }
+        versionId: { type: string }
+        scanType: { type: string, enum: [static, sandbox, diff, full] }
+        status: { $ref: "#/components/schemas/ScanStatus" }
+        progress: { type: number, minimum: 0, maximum: 100 }
+        stage: { type: string, nullable: true }
+        scannerResults:
+          type: array
+          items:
+            type: object
+            required: [scanner, status, durationMs, findingCount]
+            properties:
+              scanner: { type: string }
+              status: { type: string, enum: [ok, skipped, error] }
+              durationMs: { type: number }
+              findingCount: { type: integer }
+              version: { type: string, nullable: true }
+              error: { type: string, nullable: true }
+        sandboxTimeline:
+          type: array
+          items:
+            type: object
+            required: [ts, event, detail]
+            properties:
+              ts: { type: string, format: date-time }
+              event: { type: string }
+              detail: { type: string }
+              blocked: { type: boolean }
+        sinkholeHits:
+          type: array
+          items:
+            type: object
+            properties:
+              ts: { type: string, format: date-time }
+              method: { type: string }
+              url: { type: string }
+              matchedCanary: { type: string, nullable: true }
+        riskScore: { type: number, nullable: true }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        error: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    Finding:
+      type: object
+      required: [id, serverId, scanner, ruleId, category, severity, title, description, owaspLlm, riskPoints, createdAt]
+      properties:
+        id: { type: string }
+        scanId: { type: string, nullable: true }
+        serverId: { type: string }
+        versionId: { type: string, nullable: true }
+        toolName: { type: string, nullable: true }
+        scanner: { type: string }
+        ruleId: { type: string }
+        category: { $ref: "#/components/schemas/FindingCategory" }
+        severity: { $ref: "#/components/schemas/Severity" }
+        title: { type: string }
+        description: { type: string }
+        file: { type: string, nullable: true }
+        line: { type: integer, nullable: true }
+        evidence: { type: string, nullable: true }
+        hiddenChars:
+          type: array
+          items:
+            type: object
+            required: [codePoint, name, index]
+            properties:
+              codePoint: { type: string }
+              name: { type: string }
+              index: { type: integer }
+        owaspLlm: { type: array, items: { $ref: "#/components/schemas/OwaspLlmCategory" } }
+        cveIds: { type: array, items: { type: string } }
+        riskPoints: { type: number }
+        aiExplanation: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    PolicyConditions:
+      type: object
+      properties:
+        agentIds: { type: array, items: { type: string } }
+        agentTags: { type: array, items: { type: string } }
+        agentNamePattern: { type: string }
+        serverIds: { type: array, items: { type: string } }
+        serverSlugs: { type: array, items: { type: string } }
+        toolNamePattern: { type: string }
+        capabilitiesAny: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        capabilitiesAll: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        capabilitiesMax: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        riskTiers: { type: array, items: { $ref: "#/components/schemas/RiskTier" } }
+        argumentPatterns:
+          type: array
+          items:
+            type: object
+            required: [regex]
+            properties:
+              path: { type: string }
+              regex: { type: string }
+              negate: { type: boolean }
+
+    PolicyInput:
+      type: object
+      required: [name, description, priority, effect, conditions]
+      properties:
+        ruleId: { type: string }
+        name: { type: string, minLength: 2, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+        enabled: { type: boolean, default: true }
+        priority: { type: integer, minimum: 1, maximum: 10000 }
+        effect: { $ref: "#/components/schemas/Decision" }
+        conditions: { $ref: "#/components/schemas/PolicyConditions" }
+
+    Policy:
+      allOf:
+        - $ref: "#/components/schemas/PolicyInput"
+        - type: object
+          required: [id, ruleId, isSystem, createdAt]
+          properties:
+            id: { type: string }
+            isSystem: { type: boolean }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+
+    PolicyTestRequest:
+      type: object
+      required: [agentName, serverSlug, toolName, capabilities, riskTier]
+      properties:
+        agentId: { type: string }
+        agentName: { type: string }
+        agentTags: { type: array, items: { type: string } }
+        serverId: { type: string }
+        serverSlug: { type: string }
+        toolName: { type: string }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        arguments: { type: object, additionalProperties: true }
+
+    PolicyDecision:
+      type: object
+      required: [decision, ruleId, ruleName, reason]
+      properties:
+        decision: { $ref: "#/components/schemas/Decision" }
+        ruleId: { type: string }
+        ruleName: { type: string }
+        reason: { type: string }
+        matchedRules:
+          type: array
+          items:
+            type: object
+            properties:
+              ruleId: { type: string }
+              effect: { $ref: "#/components/schemas/Decision" }
+              priority: { type: integer }
+
+    ApprovalRequest:
+      type: object
+      required: [id, traceId, agentId, serverId, toolName, ruleId, reason, riskTier, capabilities, status, requestedAt, expiresAt]
+      properties:
+        id: { type: string }
+        traceId: { type: string }
+        agentId: { type: string }
+        serverId: { type: string }
+        versionId: { type: string }
+        toolName: { type: string }
+        toolHash: { type: string }
+        sanitizedArgs: { type: object, additionalProperties: true }
+        ruleId: { type: string }
+        reason: { type: string }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        anomalyScore: { type: number, nullable: true }
+        status: { $ref: "#/components/schemas/ApprovalStatus" }
+        requestedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        resolutionNote: { type: string, nullable: true }
+
+    Alert:
+      type: object
+      required: [id, type, severity, title, message, status, createdAt]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        severity: { $ref: "#/components/schemas/Severity" }
+        title: { type: string }
+        message: { type: string }
+        serverId: { type: string, nullable: true }
+        agentId: { type: string, nullable: true }
+        traceId: { type: string, nullable: true }
+        status: { type: string, enum: [open, acknowledged, resolved] }
+        createdAt: { type: string, format: date-time }
+
+    AuditEntry:
+      type: object
+      required: [id, sequence, timestamp, actorType, actorId, action, resourceType, resourceId, prevHash, entryHash]
+      properties:
+        id: { type: string }
+        sequence: { type: integer }
+        timestamp: { type: string, format: date-time }
+        actorType: { type: string, enum: [user, agent, system, proxy, worker] }
+        actorId: { type: string }
+        actorLabel: { type: string, nullable: true }
+        action: { type: string }
+        resourceType: { type: string }
+        resourceId: { type: string }
+        traceId: { type: string, nullable: true }
+        metadata: { type: object, additionalProperties: true }
+        prevHash: { type: string }
+        entryHash: { type: string }
+
+    ToolCallTrace:
+      type: object
+      required: [id, traceId, agentId, agentName, toolName, hashMatched, decision, ruleId, ruleName, reason, latencyMs, status, createdAt]
+      properties:
+        id: { type: string }
+        traceId: { type: string }
+        agentId: { type: string }
+        agentName: { type: string }
+        serverId: { type: string, nullable: true }
+        serverSlug: { type: string, nullable: true }
+        toolName: { type: string }
+        hashMatched: { type: boolean }
+        decision: { $ref: "#/components/schemas/Decision" }
+        ruleId: { type: string }
+        ruleName: { type: string }
+        reason: { type: string }
+        capabilities: { type: array, items: { $ref: "#/components/schemas/Capability" } }
+        riskTier: { $ref: "#/components/schemas/RiskTier" }
+        anomalyScore: { type: number, nullable: true }
+        injectionDetected: { type: boolean }
+        secretsRedacted: { type: boolean }
+        sanitizedArgs: { type: object, additionalProperties: true }
+        resultSummary: { type: string, nullable: true }
+        latencyMs: { type: number }
+        status: { type: string, enum: [ok, blocked, error, timeout] }
+        createdAt: { type: string, format: date-time }
+
+    Agent:
+      type: object
+      required: [id, name, tags, rateLimitPerMin, enabled, apiKeys, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        tags: { type: array, items: { type: string } }
+        rateLimitPerMin: { type: integer }
+        enabled: { type: boolean }
+        apiKeys:
+          type: array
+          items:
+            type: object
+            required: [keyId, label, keyPrefix, revoked, createdAt]
+            properties:
+              keyId: { type: string }
+              label: { type: string }
+              keyPrefix: { type: string }
+              revoked: { type: boolean }
+              lastUsedAt: { type: string, format: date-time, nullable: true }
+              expiresAt: { type: string, format: date-time, nullable: true }
+              createdAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    DashboardSummary:
+      type: object
+      required: [serversByRiskTier, pendingApprovals, openDriftAlerts, blockedCallsSeries, owaspDistribution]
+      properties:
+        serversByRiskTier:
+          type: object
+          additionalProperties: { type: integer }
+        totalServers: { type: integer }
+        approvedServers: { type: integer }
+        pendingApprovals: { type: integer }
+        openDriftAlerts: { type: integer }
+        blockedCallsTotal: { type: integer }
+        blockedCallsSeries:
+          type: array
+          items:
+            type: object
+            required: [bucket, allowed, blocked, needsApproval]
+            properties:
+              bucket: { type: string }
+              allowed: { type: integer }
+              blocked: { type: integer }
+              needsApproval: { type: integer }
+        owaspDistribution:
+          type: array
+          items:
+            type: object
+            required: [category, count]
+            properties:
+              category: { $ref: "#/components/schemas/OwaspLlmCategory" }
+              count: { type: integer }
+
+    PermissionGraph:
+      type: object
+      required: [nodes, edges]
+      properties:
+        nodes:
+          type: array
+          items:
+            type: object
+            required: [id, type, label, data]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [agent, server, tool] }
+              label: { type: string }
+              data: { type: object, additionalProperties: true }
+        edges:
+          type: array
+          items:
+            type: object
+            required: [id, source, target, decision, ruleId]
+            properties:
+              id: { type: string }
+              source: { type: string }
+              target: { type: string }
+              decision: { $ref: "#/components/schemas/Decision" }
+              ruleId: { type: string }
+              reason: { type: string }
+
+    AssistantResponse:
+      type: object
+      required: [answer, citations, evidenceComplete, modelUsed]
+      properties:
+        answer: { type: string }
+        citations:
+          type: array
+          items:
+            type: object
+            required: [id, type, label]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [finding, cve, server, doc] }
+              label: { type: string }
+              url: { type: string, nullable: true }
+        evidenceComplete: { type: boolean }
+        missingEvidenceNote: { type: string, nullable: true }
+        modelUsed: { type: string }

@@ -1,0 +1,68 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Builds & outputs
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.turbo/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*firebase-adminsdk*.json
+secrets/
+
+# Local data / volumes / ML artifacts
+data/
+mlruns/
+mlartifacts/
+*.sqlite
+*.db
+*.safetensors
+*.bin
+*.pt
+*.onnx
+services/ai/models/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.qodo/
+
+# Temp / scratch / generated sandbox outputs
+tmp/
+temp/
+sandbox-tmp/
