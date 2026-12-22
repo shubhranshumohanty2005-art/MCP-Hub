@@ -1,77 +1,142 @@
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import client from "prom-client";
-import { connectMongo, isMongoConnected } from "@mcphub/db";
+import { createServer } from "node:http";
 import { Redis } from "ioredis";
+import { connectMongo, disconnectMongo, isMongoConnected } from "@mcphub/db";
+import { loadConfig } from "./config/env.js";
+import { createFirebaseAuthProvider } from "./config/firebase.js";
+import { createLogger } from "./config/logger.js";
+import { createMetrics } from "./config/metrics.js";
+import { createApiApp } from "./app.js";
+import { createAiServiceClient } from "./services/aiClient.js";
+import { createEventPublisher } from "./services/events.js";
+import { createNodemailerMailer } from "./services/mailer.js";
+import { seedDefaultPolicies } from "./services/policySeed.js";
+import { createBullMqProducer } from "./services/queues.js";
+import { wrapIoRedis } from "./services/redis.js";
+import { attachWebSocketServer } from "./ws/index.js";
 
-export function createApp(checks?: () => Promise<Record<string, string>>): express.Express {
-  const app = express();
-  app.use(helmet());
-  const origins = (process.env.CORS_ALLOWLIST ?? "http://localhost:5173").split(",").map((s) => s.trim());
-  app.use(cors({ origin: origins, credentials: true }));
-  app.use(express.json({ limit: Number(process.env.MAX_REQUEST_BODY_BYTES ?? 1048576) }));
+export { createApiApp } from "./app.js";
+export { seedDefaultPolicies, DEFAULT_POLICIES } from "./services/policySeed.js";
 
-  client.collectDefaultMetrics({ prefix: "mcphub_api_" });
+/**
+ * Backward-compatible helper retained for skeleton smoke tests.
+ */
+export function createApp(checks?: () => Promise<Record<string, string>>) {
+  const config = loadConfig({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? "test" });
+  const logger = createLogger("error");
+  const metrics = createMetrics(false);
+  return createApiApp({
+    config,
+    logger,
+    metrics,
+    auth: createFirebaseAuthProvider(config, logger),
+    redis: null,
+    mailer: createNodemailerMailer(config, logger),
+    queues: createBullMqProducer(undefined, logger),
+    aiClient: createAiServiceClient(config, logger),
+    events: createEventPublisher(null, logger),
+    readinessChecks: checks,
+  });
+}
 
-  app.get("/health", (_req, res) => {
-    res.json({
-      status: "ok",
-      service: "api",
-      version: "0.1.0",
-      timestamp: new Date().toISOString(),
+async function start(): Promise<void> {
+  const config = loadConfig();
+  const logger = createLogger(config.logLevel, "api");
+  const metrics = createMetrics(true);
+
+  if (config.mongoUri) {
+    try {
+      await connectMongo(config.mongoUri);
+      logger.info("Connected to MongoDB");
+      const seeded = await seedDefaultPolicies();
+      if (seeded > 0) {
+        logger.info("Seeded default policies", { inserted: seeded });
+      }
+    } catch (err) {
+      logger.error("MongoDB connection error", { error: err });
+    }
+  } else {
+    logger.warn("MONGO_URI not configured");
+  }
+
+  let rawRedis: Redis | null = null;
+  let redis = null;
+  if (config.redisUrl) {
+    rawRedis = new Redis(config.redisUrl, {
+      lazyConnect: true,
+      maxRetriesPerRequest: 2,
     });
+    rawRedis.on("error", (err) => logger.error("redis_error", { error: err }));
+    try {
+      await rawRedis.connect();
+      logger.info("Connected to Redis");
+    } catch (err) {
+      logger.error("Redis connection error", { error: err });
+    }
+    redis = wrapIoRedis(rawRedis);
+  } else {
+    logger.warn("REDIS_URL not configured");
+  }
+
+  const auth = createFirebaseAuthProvider(config, logger);
+  const mailer = createNodemailerMailer(config, logger);
+  const queues = createBullMqProducer(config.redisUrl, logger);
+  const aiClient = createAiServiceClient(config, logger);
+  const events = createEventPublisher(redis, logger);
+
+  const app = createApiApp({
+    config,
+    logger,
+    metrics,
+    auth,
+    redis,
+    mailer,
+    queues,
+    aiClient,
+    events,
+    readinessChecks: async () => {
+      let redisStatus = "skipped";
+      if (redis) {
+        try {
+          redisStatus = (await redis.ping()) === "PONG" ? "ok" : "down";
+        } catch {
+          redisStatus = "down";
+        }
+      }
+      return {
+        mongo: config.mongoUri ? (isMongoConnected() ? "ok" : "down") : "skipped",
+        redis: redisStatus,
+      };
+    },
   });
 
-  app.get("/ready", async (_req, res) => {
-    const result = checks ? await checks() : { mongo: isMongoConnected() ? "ok" : "down" };
-    const allOk = Object.values(result).every((v) => v === "ok");
-    res.status(allOk ? 200 : 503).json({
-      status: allOk ? "ok" : "error",
-      service: "api",
-      checks: result,
-      timestamp: new Date().toISOString(),
-    });
+  const httpServer = createServer(app);
+  const wsHandle = attachWebSocketServer(
+    httpServer,
+    { config, logger, metrics, auth },
+    config.redisUrl,
+  );
+
+  httpServer.listen(config.port, "0.0.0.0", () => {
+    logger.info("API server listening", { port: config.port, env: config.nodeEnv });
   });
 
-  app.get("/metrics", async (_req, res) => {
-    res.setHeader("Content-Type", client.register.contentType);
-    res.end(await client.register.metrics());
-  });
+  const shutdown = async (signal: string) => {
+    logger.info("Shutting down API server", { signal });
+    await wsHandle.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+    await queues.close();
+    if (rawRedis) await rawRedis.quit().catch(() => {});
+    if (isMongoConnected()) await disconnectMongo().catch(() => {});
+    process.exit(0);
+  };
 
-  return app;
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+  process.on("SIGINT", () => void shutdown("SIGINT"));
 }
 
 if (process.argv[1] && process.argv[1].endsWith("index.js")) {
-  const port = Number(process.env.API_PORT ?? 4000);
-  const mongoUri = process.env.MONGO_URI;
-  const redisUrl = process.env.REDIS_URL;
-  let redis: Redis | null = null;
-
-  if (mongoUri) {
-    connectMongo(mongoUri).catch((err) => console.error("[api] mongo connect error:", err.message));
-  }
-  if (redisUrl) {
-    redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });
-    redis.connect().catch((err) => console.error("[api] redis connect error:", err.message));
-  }
-
-  const app = createApp(async () => {
-    let redisOk = "skipped";
-    if (redis) {
-      try {
-        redisOk = (await redis.ping()) === "PONG" ? "ok" : "down";
-      } catch {
-        redisOk = "down";
-      }
-    }
-    return {
-      mongo: mongoUri ? (isMongoConnected() ? "ok" : "down") : "skipped",
-      redis: redisOk,
-    };
-  });
-
-  app.listen(port, "0.0.0.0", () => {
-    console.log(`[api] listening on :${port}`);
+  start().catch((err) => {
+    console.error("[api] fatal startup error:", err);
+    process.exit(1);
   });
 }
