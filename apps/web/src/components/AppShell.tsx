@@ -88,15 +88,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
       {mobileOpen ? (
-        <div
-          className="mobile-backdrop"
-          onClick={() => setMobileOpen(false)}
-          aria-hidden="true"
-        />
+        <div className="mobile-backdrop" onClick={() => setMobileOpen(false)} aria-hidden="true" />
       ) : null}
 
-      <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`} aria-label="Primary navigation">
-        <Link to="/app" className="sidebar-brand" style={{ color: "var(--text-primary)", textDecoration: "none" }}>
+      <aside
+        className={`sidebar ${mobileOpen ? "mobile-open" : ""}`}
+        aria-label="Primary navigation"
+      >
+        <Link
+          to="/app"
+          className="sidebar-brand"
+          style={{ color: "var(--text-primary)", textDecoration: "none" }}
+        >
           <span className="sidebar-brand-mark" aria-hidden="true">
             <Shield size={14} />
           </span>
@@ -104,7 +107,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
 
         <nav className="sidebar-nav">
-          {!collapsed || mobileOpen ? <span className="sidebar-group-label">Security Console</span> : null}
+          {!collapsed || mobileOpen ? (
+            <span className="sidebar-group-label">Security Console</span>
+          ) : null}
           {NAV_ITEMS.map(({ to, label, Icon, end, badgeKey }) => (
             <NavLink
               key={to}
@@ -165,7 +170,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="topbar-right">
-            <div className="conn-pill" role="status" aria-live="polite" title={`WebSocket status: ${CONN_LABEL[connectionState]}`}>
+            <div
+              className="conn-pill"
+              role="status"
+              aria-live="polite"
+              title={`WebSocket status: ${CONN_LABEL[connectionState]}`}
+            >
               <span className={`conn-dot ${connectionState}`} aria-hidden="true" />
               <span className="conn-label">{CONN_LABEL[connectionState]}</span>
             </div>
@@ -177,7 +187,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label={`Pending approvals: ${pendingCount}`}
             >
               <Bell size={16} aria-hidden="true" />
-              {pendingCount > 0 ? <span className="icon-badge-count">{pendingCount > 99 ? "99+" : pendingCount}</span> : null}
+              {pendingCount > 0 ? (
+                <span className="icon-badge-count">{pendingCount > 99 ? "99+" : pendingCount}</span>
+              ) : null}
             </button>
 
             <button
@@ -187,7 +199,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
             >
-              {theme === "dark" ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+              {theme === "dark" ? (
+                <Sun size={16} aria-hidden="true" />
+              ) : (
+                <Moon size={16} aria-hidden="true" />
+              )}
             </button>
 
             <div className="menu-anchor">
@@ -211,7 +227,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               {userMenuOpen ? (
                 <div className="menu-popover" role="menu">
                   <div style={{ padding: "6px 8px" }}>
-                    <div style={{ fontWeight: 600, fontSize: 12 }}>{profile?.displayName || "Authenticated User"}</div>
+                    <div style={{ fontWeight: 600, fontSize: 12 }}>
+                      {profile?.displayName || "Authenticated User"}
+                    </div>
                     <div className="text-xs text-muted" style={{ wordBreak: "break-all" }}>
                       {profile?.email}
                     </div>
@@ -238,7 +256,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                       toggleTheme();
                     }}
                   >
-                    {theme === "dark" ? <Sun size={14} aria-hidden="true" /> : <Moon size={14} aria-hidden="true" />}
+                    {theme === "dark" ? (
+                      <Sun size={14} aria-hidden="true" />
+                    ) : (
+                      <Moon size={14} aria-hidden="true" />
+                    )}
                     Toggle {theme === "dark" ? "Light" : "Dark"} Theme
                   </button>
                   <div className="menu-divider" />
@@ -303,7 +325,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                   setPaletteOpen(false);
                 }}
               >
-                {theme === "dark" ? <Sun size={15} className="text-muted" aria-hidden="true" /> : <Moon size={15} className="text-muted" aria-hidden="true" />}
+                {theme === "dark" ? (
+                  <Sun size={15} className="text-muted" aria-hidden="true" />
+                ) : (
+                  <Moon size={15} className="text-muted" aria-hidden="true" />
+                )}
                 <span>Toggle {theme === "dark" ? "Light" : "Dark"} Theme</span>
               </button>
 
@@ -320,7 +346,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       onClick={() => jump(`/app/servers/${srv.id}`)}
                     >
                       <Server size={15} className="text-muted" aria-hidden="true" />
-                      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                      <span
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
                         {srv.name}
                       </span>
                       <span className="text-xs mono text-muted">{srv.slug}</span>

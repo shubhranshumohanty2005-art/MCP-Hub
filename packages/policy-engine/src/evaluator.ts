@@ -213,7 +213,10 @@ export function evaluatePolicy(
           // so explicit `allow` / `needs_approval` rules work alongside it while
           // preserving "explicit block always wins" for every other block rule
           // (including emergency catch-all kill switches with other ruleIds).
-          if (rule.ruleId === "pol-default-deny" && Object.keys(rule.conditions ?? {}).length === 0) {
+          if (
+            rule.ruleId === "pol-default-deny" &&
+            Object.keys(rule.conditions ?? {}).length === 0
+          ) {
             fallbackMatches.push(rule);
           } else {
             matched.push(rule);
@@ -241,8 +244,12 @@ export function evaluatePolicy(
           decision: fallback.effect,
           ruleId: fallback.ruleId,
           ruleName: fallback.name,
-          reason: fallback.description || "Default deny rule matched; no explicit rule permitted this call.",
-          matchedRules: [{ ruleId: fallback.ruleId, effect: fallback.effect, priority: fallback.priority }],
+          reason:
+            fallback.description ||
+            "Default deny rule matched; no explicit rule permitted this call.",
+          matchedRules: [
+            { ruleId: fallback.ruleId, effect: fallback.effect, priority: fallback.priority },
+          ],
           matchedAt,
         };
       }

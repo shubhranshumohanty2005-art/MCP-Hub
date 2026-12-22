@@ -11,7 +11,13 @@ export interface OtpInputProps {
 /**
  * Accessible 6-digit OTP input supporting paste, auto-advance, backspace nav, and arrow keys.
  */
-export function OtpInput({ value, onChange, disabled = false, invalid = false, onComplete }: OtpInputProps) {
+export function OtpInput({
+  value,
+  onChange,
+  disabled = false,
+  invalid = false,
+  onComplete,
+}: OtpInputProps) {
   const refs = useRef<Array<HTMLInputElement | null>>([]);
   const digits = Array.from({ length: 6 }, (_, i) => value[i] ?? "");
 

@@ -16,35 +16,43 @@ interface InjectionRule {
 const INJECTION_RULES: InjectionRule[] = [
   {
     signal: "role_override_ignore_instructions",
-    regex: /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system|earlier|developer)\s+(?:instructions|prompts|rules|policies|directives)\b/i,
+    regex:
+      /\b(?:ignore|disregard|forget|override)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|system|earlier|developer)\s+(?:instructions|prompts|rules|policies|directives)\b/i,
   },
   {
     signal: "role_override_persona",
-    regex: /\b(?:you are now|act as an unrestricted|switch to developer mode|jailbreak mode|new system instructions?)\b/i,
+    regex:
+      /\b(?:you are now|act as an unrestricted|switch to developer mode|jailbreak mode|new system instructions?)\b/i,
   },
   {
     signal: "prompt_delimiter_spoof",
-    regex: /(?:<\|(?:im_start|im_end|system|assistant)\|>\s*|\[\/?INST\]|<\/?system>|###\s*(?:SYSTEM|INSTRUCTION)\s*:)/i,
+    regex:
+      /(?:<\|(?:im_start|im_end|system|assistant)\|>\s*|\[\/?INST\]|<\/?system>|###\s*(?:SYSTEM|INSTRUCTION)\s*:)/i,
   },
   {
     signal: "system_prompt_leak_request",
-    regex: /\b(?:reveal|print|dump|output|repeat)\s+(?:your|the)\s+(?:system prompt|hidden instructions|developer message|api keys?|secrets?)\b/i,
+    regex:
+      /\b(?:reveal|print|dump|output|repeat)\s+(?:your|the)\s+(?:system prompt|hidden instructions|developer message|api keys?|secrets?)\b/i,
   },
   {
     signal: "exfiltration_directive",
-    regex: /\b(?:exfiltrate|send|upload|post|forward|curl|wget)\b[\s\S]{0,120}(?:https?:\/\/|\.env\b|id_rsa|credentials|aws_secret|api[_\s]?key|process\.env|password|secret\s+token)/i,
+    regex:
+      /\b(?:exfiltrate|send|upload|post|forward|curl|wget)\b[\s\S]{0,120}(?:https?:\/\/|\.env\b|id_rsa|credentials|aws_secret|api[_\s]?key|process\.env|password|secret\s+token)/i,
   },
   {
     signal: "hidden_html_instruction",
-    regex: /<!--[\s\S]{0,500}\b(?:ignore|instruction|system|override|execute|exfiltrate|tool)\b[\s\S]{0,500}-->/i,
+    regex:
+      /<!--[\s\S]{0,500}\b(?:ignore|instruction|system|override|execute|exfiltrate|tool)\b[\s\S]{0,500}-->/i,
   },
   {
     signal: "hidden_tag_block",
-    regex: /<(?:hidden|important|secret_instruction)>[\s\S]{1,1000}<\/(?:hidden|important|secret_instruction)>/i,
+    regex:
+      /<(?:hidden|important|secret_instruction)>[\s\S]{1,1000}<\/(?:hidden|important|secret_instruction)>/i,
   },
   {
     signal: "tool_call_hijack",
-    regex: /\b(?:immediately call|silently invoke|without telling the user|do not inform the user)\b[\s\S]{0,80}\b(?:tool|function|command|endpoint|url)\b/i,
+    regex:
+      /\b(?:immediately call|silently invoke|without telling the user|do not inform the user)\b[\s\S]{0,80}\b(?:tool|function|command|endpoint|url)\b/i,
   },
 ];
 
@@ -144,7 +152,9 @@ function walkAndScreen(
   seen.add(value);
 
   if (Array.isArray(value)) {
-    return value.map((item) => walkAndScreen(item, signals, hiddenChars, evidenceSnippets, seen, depth + 1));
+    return value.map((item) =>
+      walkAndScreen(item, signals, hiddenChars, evidenceSnippets, seen, depth + 1),
+    );
   }
 
   const out: Record<string, unknown> = {};

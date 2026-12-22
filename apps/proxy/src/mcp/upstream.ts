@@ -46,10 +46,7 @@ export function createDefaultUpstreamClientFactory(
     server: ApprovedServerRecord,
     version: ApprovedVersionRecord,
   ): Promise<UpstreamMcpClient> => {
-    const client = new Client(
-      { name: "mcphub-proxy", version: "0.1.0" },
-      { capabilities: {} },
-    );
+    const client = new Client({ name: "mcphub-proxy", version: "0.1.0" }, { capabilities: {} });
 
     if (server.transport === "streamable_http") {
       if (!server.upstreamUrl) {
@@ -94,7 +91,9 @@ export function createDefaultUpstreamClientFactory(
       });
       await client.connect(transport);
     } else {
-      throw new UpstreamUnavailableError(`Unsupported server transport: ${String(server.transport)}`);
+      throw new UpstreamUnavailableError(
+        `Unsupported server transport: ${String(server.transport)}`,
+      );
     }
 
     return {
@@ -107,11 +106,9 @@ export function createDefaultUpstreamClientFactory(
         args: Record<string, unknown>,
         timeoutMs: number,
       ): Promise<CallToolResult> {
-        const res = await client.callTool(
-          { name, arguments: args },
-          undefined,
-          { timeout: timeoutMs },
-        );
+        const res = await client.callTool({ name, arguments: args }, undefined, {
+          timeout: timeoutMs,
+        });
         return res as CallToolResult;
       },
       async close(): Promise<void> {

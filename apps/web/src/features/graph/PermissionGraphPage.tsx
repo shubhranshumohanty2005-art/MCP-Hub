@@ -21,7 +21,10 @@ import { DecisionBadge } from "../../components/DecisionBadge";
 import { Drawer } from "../../components/Modal";
 import { EmptyState, ErrorState, LoadingSkeleton } from "../../components/StatePanels";
 
-const DECISION_STYLE: Record<Decision, { stroke: string; dash?: string; label: string; Icon: typeof CheckCircle2 }> = {
+const DECISION_STYLE: Record<
+  Decision,
+  { stroke: string; dash?: string; label: string; Icon: typeof CheckCircle2 }
+> = {
   allow: { stroke: "var(--risk-safe)", label: "ALLOW", Icon: CheckCircle2 },
   needs_approval: { stroke: "var(--risk-medium)", dash: "6 4", label: "APPROVAL", Icon: Clock },
   block: { stroke: "var(--risk-critical)", label: "BLOCK", Icon: Ban },
@@ -37,7 +40,7 @@ function PolicyEdge({
   targetPosition,
   data,
 }: EdgeProps) {
-  const decision = ((data?.decision as Decision) ?? "block");
+  const decision = (data?.decision as Decision) ?? "block";
   const cfg = DECISION_STYLE[decision];
   const Icon = cfg.Icon;
   const [edgePath, labelX, labelY] = getBezierPath({
@@ -89,8 +92,22 @@ function PolicyEdge({
 const edgeTypes = { policy: PolicyEdge };
 
 type SelectedItem =
-  | { kind: "node"; id: string; nodeType: "agent" | "server" | "tool"; label: string; data: Record<string, unknown> }
-  | { kind: "edge"; id: string; source: string; target: string; decision: Decision; ruleId: string; reason?: string };
+  | {
+      kind: "node";
+      id: string;
+      nodeType: "agent" | "server" | "tool";
+      label: string;
+      data: Record<string, unknown>;
+    }
+  | {
+      kind: "edge";
+      id: string;
+      source: string;
+      target: string;
+      decision: Decision;
+      ruleId: string;
+      reason?: string;
+    };
 
 export function PermissionGraphPage() {
   const navigate = useNavigate();
@@ -135,9 +152,21 @@ export function PermissionGraphPage() {
             rawData: n.data,
             label: (
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Icon size={14} style={{ color: "var(--color-accent)", flexShrink: 0 }} aria-hidden="true" />
+                <Icon
+                  size={14}
+                  style={{ color: "var(--color-accent)", flexShrink: 0 }}
+                  aria-hidden="true"
+                />
                 <div style={{ minWidth: 0, textAlign: "left" }}>
-                  <div style={{ fontWeight: 600, fontSize: 12, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      fontSize: 12,
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
                     {n.label}
                   </div>
                   <div className="text-xs text-muted mono" style={{ textTransform: "uppercase" }}>
@@ -177,7 +206,8 @@ export function PermissionGraphPage() {
         <div>
           <h1 className="page-title">Permission Graph</h1>
           <p className="page-header-subtitle">
-            Hierarchical blast-radius map: Agent → MCP Server → Tool with effective policy decisions.
+            Hierarchical blast-radius map: Agent → MCP Server → Tool with effective policy
+            decisions.
           </p>
         </div>
         <div className="row-wrap text-xs text-muted">
@@ -214,7 +244,9 @@ export function PermissionGraphPage() {
       </div>
 
       {query.isLoading ? <LoadingSkeleton variant="dashboard" /> : null}
-      {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : null}
 
       {!query.isLoading && !query.isError && nodes.length === 0 ? (
         <EmptyState
@@ -232,8 +264,18 @@ export function PermissionGraphPage() {
             fitView
             nodesDraggable={false}
             onNodeClick={(_evt, node) => {
-              const d = node.data as { rawType: "agent" | "server" | "tool"; rawLabel: string; rawData: Record<string, unknown> };
-              setSelected({ kind: "node", id: node.id, nodeType: d.rawType, label: d.rawLabel, data: d.rawData });
+              const d = node.data as {
+                rawType: "agent" | "server" | "tool";
+                rawLabel: string;
+                rawData: Record<string, unknown>;
+              };
+              setSelected({
+                kind: "node",
+                id: node.id,
+                nodeType: d.rawType,
+                label: d.rawLabel,
+                data: d.rawData,
+              });
             }}
             onEdgeClick={(_evt, edge) => {
               const d = edge.data as { decision: Decision; ruleId: string; reason?: string };
@@ -269,13 +311,16 @@ export function PermissionGraphPage() {
             <DecisionBadge decision={selected.decision} />
             <div className="card-raised stack-2 text-xs">
               <div>
-                <span className="text-muted">Source:</span> <code className="mono">{selected.source}</code>
+                <span className="text-muted">Source:</span>{" "}
+                <code className="mono">{selected.source}</code>
               </div>
               <div>
-                <span className="text-muted">Target:</span> <code className="mono">{selected.target}</code>
+                <span className="text-muted">Target:</span>{" "}
+                <code className="mono">{selected.target}</code>
               </div>
               <div>
-                <span className="text-muted">Deciding Rule:</span> <code className="mono">{selected.ruleId}</code>
+                <span className="text-muted">Deciding Rule:</span>{" "}
+                <code className="mono">{selected.ruleId}</code>
               </div>
             </div>
             {selected.reason ? (
@@ -287,7 +332,10 @@ export function PermissionGraphPage() {
           </div>
         ) : selected?.kind === "node" ? (
           <div className="stack-3">
-            <span className="badge badge-accent" style={{ width: "fit-content", textTransform: "uppercase" }}>
+            <span
+              className="badge badge-accent"
+              style={{ width: "fit-content", textTransform: "uppercase" }}
+            >
               {selected.nodeType}
             </span>
             <pre className="code-block">{JSON.stringify(selected.data, null, 2)}</pre>

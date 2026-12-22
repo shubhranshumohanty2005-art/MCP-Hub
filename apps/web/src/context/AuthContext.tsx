@@ -93,19 +93,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const verifyEmailOtp = useCallback(
-    async (email: string, code: string): Promise<void> => {
-      const result = await apiRequest<OtpVerifyResult>("/auth/otp/verify", {
-        method: "POST",
-        body: { email, code },
-        auth: false,
-      });
-      await signInWithOtpCustomToken(result.customToken);
-      setProfile(result.user);
-      setProfileError(null);
-    },
-    [],
-  );
+  const verifyEmailOtp = useCallback(async (email: string, code: string): Promise<void> => {
+    const result = await apiRequest<OtpVerifyResult>("/auth/otp/verify", {
+      method: "POST",
+      body: { email, code },
+      auth: false,
+    });
+    await signInWithOtpCustomToken(result.customToken);
+    setProfile(result.user);
+    setProfileError(null);
+  }, []);
 
   const signOut = useCallback(async () => {
     await signOutFirebase();
@@ -127,7 +124,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshProfile: loadProfile,
       signOut,
     }),
-    [authResolved, firebaseUser, loadProfile, profile, profileError, profileLoading, requestEmailOtp, signInWithGoogle, signOut, verifyEmailOtp],
+    [
+      authResolved,
+      firebaseUser,
+      loadProfile,
+      profile,
+      profileError,
+      profileLoading,
+      requestEmailOtp,
+      signInWithGoogle,
+      signOut,
+      verifyEmailOtp,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -111,7 +111,8 @@ export async function processDiffScanJob(rawData: unknown, deps: DiffProcessorDe
         serverId: job.serverId,
         serverSlug: server?.slug ?? job.serverId,
         versionId: job.targetVersionId,
-        toolName: firstModified?.name ?? diff.summary.addedTools[0] ?? diff.summary.removedTools[0] ?? "*",
+        toolName:
+          firstModified?.name ?? diff.summary.addedTools[0] ?? diff.summary.removedTools[0] ?? "*",
         expectedHash: firstModified?.oldHash ?? baseVersion?.bundleHash ?? "",
         observedHash: firstModified?.newHash ?? targetVersion?.bundleHash ?? "",
         actionTaken: "blocked_and_revoked",

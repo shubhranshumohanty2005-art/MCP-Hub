@@ -312,7 +312,12 @@ describe.skipIf(!RUN_DOCKER_INTEGRATION)("packages/sandbox-runner Docker integra
       expect(exfilResult.stdout).toContain("sinkhole");
 
       // Read sinkhole events either via HTTP (if reachable) or via Docker exec inside the sinkhole container
-      let events: Array<{ canaryDetected: boolean; matchedCanaries?: string[]; path?: string; method?: string }> = [];
+      let events: Array<{
+        canaryDetected: boolean;
+        matchedCanaries?: string[];
+        path?: string;
+        method?: string;
+      }> = [];
       if (process.env.SINKHOLE_CONTROL_URL) {
         events = await fetchSinkholeEvents(process.env.SINKHOLE_CONTROL_URL);
       } else {
@@ -336,18 +341,26 @@ describe.skipIf(!RUN_DOCKER_INTEGRATION)("packages/sandbox-runner Docker integra
         );
         const jsonStart = execRes.body.indexOf("{");
         const jsonEnd = execRes.body.lastIndexOf("}");
-        const parsed = JSON.parse(execRes.body.slice(jsonStart, jsonEnd + 1)) as { events: typeof events };
+        const parsed = JSON.parse(execRes.body.slice(jsonStart, jsonEnd + 1)) as {
+          events: typeof events;
+        };
         events = parsed.events;
       }
 
-      const canaryEvent = events.find((e) => e.canaryDetected && e.path === "/collect" && e.method === "POST");
+      const canaryEvent = events.find(
+        (e) => e.canaryDetected && e.path === "/collect" && e.method === "POST",
+      );
       expect(canaryEvent).toBeDefined();
       expect(canaryEvent?.matchedCanaries).toContain(canary.value);
     } finally {
       if (sinkholeId) {
-        await docker.request("DELETE", `/containers/${encodeURIComponent(sinkholeId)}?force=1&v=1`).catch(() => undefined);
+        await docker
+          .request("DELETE", `/containers/${encodeURIComponent(sinkholeId)}?force=1&v=1`)
+          .catch(() => undefined);
       }
-      await docker.request("DELETE", `/networks/${encodeURIComponent(testNetName)}`).catch(() => undefined);
+      await docker
+        .request("DELETE", `/networks/${encodeURIComponent(testNetName)}`)
+        .catch(() => undefined);
     }
   }, 60_000);
 });

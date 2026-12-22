@@ -82,11 +82,7 @@ export interface RegistryStore {
 }
 
 export interface ProxyStore
-  extends AgentAuthStore,
-    PolicyStore,
-    ApprovalStore,
-    AuditStore,
-    RegistryStore {}
+  extends AgentAuthStore, PolicyStore, ApprovalStore, AuditStore, RegistryStore {}
 
 function toIdString(value: unknown): string {
   if (typeof value === "string") return value;
@@ -230,7 +226,10 @@ export function createMongoProxyStore(): ProxyStore {
       }));
     },
 
-    async getToolForVersion(versionId: string, toolName: string): Promise<ApprovedToolRecord | null> {
+    async getToolForVersion(
+      versionId: string,
+      toolName: string,
+    ): Promise<ApprovedToolRecord | null> {
       if (!mongoose.isValidObjectId(versionId)) return null;
       const doc = await ToolModel.findOne({ versionId, name: toolName }).lean();
       if (!doc) return null;

@@ -28,7 +28,10 @@ export function formatRelativeTime(value: string | null | undefined): string {
   return d.toLocaleDateString();
 }
 
-export function formatCountdown(expiresAt: string, nowMs: number = Date.now()): {
+export function formatCountdown(
+  expiresAt: string,
+  nowMs: number = Date.now(),
+): {
   label: string;
   expired: boolean;
   remainingSec: number;

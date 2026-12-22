@@ -23,15 +23,16 @@ import {
 import type { AppDeps } from "../../types/context.js";
 import { asyncHandler, ApiError } from "../../middleware/errorHandler.js";
 import { requireRole } from "../../middleware/rbac.js";
-import { assertObjectId, getParam, validateBody, validateQuery } from "../../middleware/validate.js";
+import {
+  assertObjectId,
+  getParam,
+  validateBody,
+  validateQuery,
+} from "../../middleware/validate.js";
 import { assertSafeExternalUrl } from "../../services/ssrf.js";
 import { safeAppendAuditLog } from "../../services/audit.js";
 import { escapeRegex } from "../../utils/regex.js";
-import {
-  serializeScan,
-  serializeServer,
-  serializeVersion,
-} from "../../services/serializers.js";
+import { serializeScan, serializeServer, serializeVersion } from "../../services/serializers.js";
 
 const ListServersQuerySchema = PaginationQuerySchema.extend({
   q: z.string().max(500).optional(),
@@ -172,16 +173,11 @@ export function createServersRouter(deps: AppDeps): Router {
 
       let items = docs.map((d) => {
         const id = String(d._id);
-        return serializeServer(
-          d as unknown as Record<string, unknown>,
-          scoreMap.get(id) ?? null,
-        );
+        return serializeServer(d as unknown as Record<string, unknown>, scoreMap.get(id) ?? null);
       });
 
       if (searchModeUsed === "semantic") {
-        items = items.sort(
-          (a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0),
-        );
+        items = items.sort((a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0));
       }
 
       res.status(200).json({
@@ -326,7 +322,7 @@ export function createServersRouter(deps: AppDeps): Router {
 
           const activeVersionId = server.approvedVersionId ?? server.currentVersionId;
           const serverTools = activeVersionId
-            ? toolsByVersion.get(String(activeVersionId)) ?? []
+            ? (toolsByVersion.get(String(activeVersionId)) ?? [])
             : [];
           for (const tool of serverTools) {
             const tId = String(tool._id);
@@ -387,7 +383,11 @@ export function createServersRouter(deps: AppDeps): Router {
         const safeUrl = await assertSafeExternalUrl(body.sourceUrl, deps.dnsResolver);
         validatedSourceUrl = safeUrl.toString();
       } else if (!body.manifest) {
-        throw new ApiError(400, "MANIFEST_REQUIRED", "manifest object is required for manifest imports");
+        throw new ApiError(
+          400,
+          "MANIFEST_REQUIRED",
+          "manifest object is required for manifest imports",
+        );
       }
 
       let validatedUpstreamUrl: string | undefined;

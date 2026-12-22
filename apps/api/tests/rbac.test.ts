@@ -183,9 +183,21 @@ describeMongo("RBAC enforcement across all endpoints", () => {
       ["PATCH", `/api/v1/users/${targetUserId}/role`, { role: "admin" }],
       ["PATCH", `/api/v1/servers/${serverId}`, { description: "x" }],
       ["DELETE", `/api/v1/servers/${serverId}`],
-      ["POST", `/api/v1/servers/${serverId}/review`, { versionId, action: "approve", reason: "ok ok" }],
-      ["POST", "/api/v1/policies", { name: "x y", description: "d", priority: 50, effect: "block", conditions: {} }],
-      ["PATCH", `/api/v1/policies/${policyId}`, { name: "x y", description: "d", priority: 50, effect: "block", conditions: {} }],
+      [
+        "POST",
+        `/api/v1/servers/${serverId}/review`,
+        { versionId, action: "approve", reason: "ok ok" },
+      ],
+      [
+        "POST",
+        "/api/v1/policies",
+        { name: "x y", description: "d", priority: 50, effect: "block", conditions: {} },
+      ],
+      [
+        "PATCH",
+        `/api/v1/policies/${policyId}`,
+        { name: "x y", description: "d", priority: 50, effect: "block", conditions: {} },
+      ],
       ["DELETE", `/api/v1/policies/${policyId}`],
       ["POST", `/api/v1/approvals/${approvalId}/resolve`, { decision: "approved" }],
       ["PATCH", `/api/v1/alerts/${alertId}`, { status: "acknowledged" }],
@@ -206,8 +218,16 @@ describeMongo("RBAC enforcement across all endpoints", () => {
   });
 
   it("enforces reviewer role (allows review/policies/approvals/alerts/audit, denies admin-only)", async () => {
-    expect((await fetch(`${baseUrl}/api/v1/audit/verify`, { headers: authHeader("tok-rev") })).status).toBe(200);
-    expect((await fetch(`${baseUrl}/api/v1/audit/export?format=json`, { headers: authHeader("tok-rev") })).status).toBe(200);
+    expect(
+      (await fetch(`${baseUrl}/api/v1/audit/verify`, { headers: authHeader("tok-rev") })).status,
+    ).toBe(200);
+    expect(
+      (
+        await fetch(`${baseUrl}/api/v1/audit/export?format=json`, {
+          headers: authHeader("tok-rev"),
+        })
+      ).status,
+    ).toBe(200);
     expect(
       (
         await fetch(`${baseUrl}/api/v1/servers/${serverId}/review`, {
@@ -247,7 +267,9 @@ describeMongo("RBAC enforcement across all endpoints", () => {
   });
 
   it("allows admin on admin routes and protects system policies from deletion", async () => {
-    expect((await fetch(`${baseUrl}/api/v1/users`, { headers: authHeader("tok-adm") })).status).toBe(200);
+    expect(
+      (await fetch(`${baseUrl}/api/v1/users`, { headers: authHeader("tok-adm") })).status,
+    ).toBe(200);
     expect(
       (
         await fetch(`${baseUrl}/api/v1/users/${targetUserId}/role`, {

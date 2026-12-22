@@ -3,7 +3,13 @@ import { AlertTriangle, Inbox, Lock, RefreshCw } from "lucide-react";
 import { ApiError } from "../lib/api/client";
 import { formatRequiredRole, type Role } from "../lib/roles";
 
-export function LoadingSkeleton({ rows = 5, variant = "table" }: { rows?: number; variant?: "table" | "cards" | "dashboard" }) {
+export function LoadingSkeleton({
+  rows = 5,
+  variant = "table",
+}: {
+  rows?: number;
+  variant?: "table" | "cards" | "dashboard";
+}) {
   if (variant === "dashboard") {
     return (
       <div className="stack-4" aria-busy="true" aria-label="Loading dashboard">
@@ -88,14 +94,21 @@ export function ErrorState({
 }) {
   const apiErr = error instanceof ApiError ? error : null;
   const message =
-    apiErr?.message ?? (error instanceof Error ? error.message : "An unexpected error occurred while contacting the API.");
+    apiErr?.message ??
+    (error instanceof Error
+      ? error.message
+      : "An unexpected error occurred while contacting the API.");
   const requestId = apiErr?.requestId ?? null;
 
   return (
     <div className="state-panel" role="alert">
       <div
         className="state-panel-icon"
-        style={{ color: "var(--risk-critical)", borderColor: "var(--risk-critical-border)", background: "var(--risk-critical-bg)" }}
+        style={{
+          color: "var(--risk-critical)",
+          borderColor: "var(--risk-critical-border)",
+          background: "var(--risk-critical-bg)",
+        }}
         aria-hidden="true"
       >
         <AlertTriangle size={18} />
@@ -132,7 +145,11 @@ export function PermissionDenied({
     <div className="state-panel" role="alert" data-testid="permission-denied">
       <div
         className="state-panel-icon"
-        style={{ color: "var(--risk-medium)", borderColor: "var(--risk-medium-border)", background: "var(--risk-medium-bg)" }}
+        style={{
+          color: "var(--risk-medium)",
+          borderColor: "var(--risk-medium-border)",
+          background: "var(--risk-medium-bg)",
+        }}
         aria-hidden="true"
       >
         <Lock size={18} />

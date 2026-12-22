@@ -76,7 +76,11 @@ export function RegistryPage() {
             <input
               type="search"
               className="input"
-              placeholder={mode === "semantic" ? "Semantic query (e.g. 'reads invoices over HTTP')…" : "Search servers by name, slug, or tag…"}
+              placeholder={
+                mode === "semantic"
+                  ? "Semantic query (e.g. 'reads invoices over HTTP')…"
+                  : "Search servers by name, slug, or tag…"
+              }
               value={q}
               onChange={(e) => updateParam("q", e.target.value)}
               aria-label="Search servers"
@@ -146,7 +150,12 @@ export function RegistryPage() {
             ))}
           </select>
 
-          <div className="segmented" style={{ marginLeft: "auto" }} role="group" aria-label="View layout">
+          <div
+            className="segmented"
+            style={{ marginLeft: "auto" }}
+            role="group"
+            aria-label="View layout"
+          >
             <button
               type="button"
               className={`segmented-btn ${viewMode === "table" ? "active" : ""}`}
@@ -173,8 +182,12 @@ export function RegistryPage() {
         ) : null}
       </div>
 
-      {query.isLoading ? <LoadingSkeleton variant={viewMode === "cards" ? "cards" : "table"} /> : null}
-      {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {query.isLoading ? (
+        <LoadingSkeleton variant={viewMode === "cards" ? "cards" : "table"} />
+      ) : null}
+      {query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : null}
 
       {!query.isLoading && !query.isError && (query.data?.items.length ?? 0) === 0 ? (
         <EmptyState
@@ -208,14 +221,21 @@ export function RegistryPage() {
                   {query.data!.items.map((srv) => {
                     const live = scanProgressByServerId.get(srv.id);
                     return (
-                      <tr key={srv.id} className="clickable" onClick={() => navigate(`/app/servers/${srv.id}`)}>
+                      <tr
+                        key={srv.id}
+                        className="clickable"
+                        onClick={() => navigate(`/app/servers/${srv.id}`)}
+                      >
                         <td>
                           <div style={{ fontWeight: 600 }}>{srv.name}</div>
                           <div className="text-xs mono text-muted">{srv.slug}</div>
                           {live && (live.status === "queued" || live.status === "running") ? (
                             <div style={{ marginTop: 4, maxWidth: 200 }}>
                               <div className="progress-track">
-                                <div className="progress-fill" style={{ width: `${live.progress}%` }} />
+                                <div
+                                  className="progress-fill"
+                                  style={{ width: `${live.progress}%` }}
+                                />
                               </div>
                               <span className="text-xs text-muted mono">
                                 {live.stage} · {live.progress}%
@@ -232,7 +252,9 @@ export function RegistryPage() {
                         <td>
                           <div className="row-wrap">
                             {srv.capabilities.length > 0 ? (
-                              srv.capabilities.map((cap) => <CapabilityChip key={cap} capability={cap} />)
+                              srv.capabilities.map((cap) => (
+                                <CapabilityChip key={cap} capability={cap} />
+                              ))
                             ) : (
                               <span className="text-xs text-muted">none</span>
                             )}
@@ -241,7 +263,9 @@ export function RegistryPage() {
                         <td>
                           <span className="text-mono-sm text-muted">{srv.transport}</span>
                         </td>
-                        <td className="tabular-nums text-muted">{formatRelativeTime(srv.lastScannedAt)}</td>
+                        <td className="tabular-nums text-muted">
+                          {formatRelativeTime(srv.lastScannedAt)}
+                        </td>
                       </tr>
                     );
                   })}
@@ -265,7 +289,15 @@ export function RegistryPage() {
                     </div>
                     <RiskBadge tier={srv.riskTier} score={srv.riskScore} />
                   </div>
-                  <p className="text-xs text-muted" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                  <p
+                    className="text-xs text-muted"
+                    style={{
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }}
+                  >
                     {srv.description || "No description provided."}
                   </p>
                   <div className="row-wrap">
@@ -281,7 +313,8 @@ export function RegistryPage() {
 
           <div className="pagination">
             <span className="tabular-nums">
-              Showing {query.data!.items.length} of {query.data!.total} servers (page {query.data!.page} of {Math.max(1, query.data!.totalPages)})
+              Showing {query.data!.items.length} of {query.data!.total} servers (page{" "}
+              {query.data!.page} of {Math.max(1, query.data!.totalPages)})
             </span>
             <div className="row">
               <button

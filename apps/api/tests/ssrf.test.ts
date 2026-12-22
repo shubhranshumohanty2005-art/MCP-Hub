@@ -72,23 +72,30 @@ describe("SSRF protection", () => {
 
   it("blocks hostnames whose DNS resolves to a private/metadata IP", async () => {
     const evilDns: DnsResolver = async () => [{ address: "169.254.169.254", family: 4 }];
-    await expect(assertSafeExternalUrl("https://evil.example.com/", evilDns)).rejects.toMatchObject({
-      status: 400,
-      code: "SSRF_PRIVATE_IP_BLOCKED",
-    });
+    await expect(assertSafeExternalUrl("https://evil.example.com/", evilDns)).rejects.toMatchObject(
+      {
+        status: 400,
+        code: "SSRF_PRIVATE_IP_BLOCKED",
+      },
+    );
 
     const mixedDns: DnsResolver = async () => [
       { address: "93.184.216.34", family: 4 },
       { address: "10.0.0.5", family: 4 },
     ];
-    await expect(assertSafeExternalUrl("https://rebind.example.com/", mixedDns)).rejects.toMatchObject({
+    await expect(
+      assertSafeExternalUrl("https://rebind.example.com/", mixedDns),
+    ).rejects.toMatchObject({
       status: 400,
       code: "SSRF_PRIVATE_IP_BLOCKED",
     });
   });
 
   it("allows public HTTPS URLs", async () => {
-    const parsed = await assertSafeExternalUrl("https://github.com/modelcontextprotocol/servers", publicDns);
+    const parsed = await assertSafeExternalUrl(
+      "https://github.com/modelcontextprotocol/servers",
+      publicDns,
+    );
     expect(parsed.hostname).toBe("github.com");
     expect(isBlockedIp("93.184.216.34")).toBe(false);
     expect(isBlockedIp("127.0.0.1")).toBe(true);

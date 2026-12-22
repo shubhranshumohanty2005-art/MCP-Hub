@@ -125,7 +125,9 @@ export async function syncFirebaseUser(
   };
 }
 
-export function createAuthMiddleware(deps: Pick<AppDeps, "auth" | "config" | "logger" | "metrics">) {
+export function createAuthMiddleware(
+  deps: Pick<AppDeps, "auth" | "config" | "logger" | "metrics">,
+) {
   return async (req: Request, _res: Response, next: NextFunction): Promise<void> => {
     const token = extractBearerToken(req.header("authorization"));
     if (!token) {
@@ -136,7 +138,9 @@ export function createAuthMiddleware(deps: Pick<AppDeps, "auth" | "config" | "lo
 
     if (!deps.auth.configured) {
       deps.metrics.authAttemptsTotal.inc({ provider: "firebase", outcome: "unconfigured" });
-      next(new ApiError(503, "AUTH_NOT_CONFIGURED", "Firebase Admin authentication is not configured"));
+      next(
+        new ApiError(503, "AUTH_NOT_CONFIGURED", "Firebase Admin authentication is not configured"),
+      );
       return;
     }
 

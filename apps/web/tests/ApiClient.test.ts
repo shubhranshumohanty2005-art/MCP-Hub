@@ -15,7 +15,9 @@ describe("API Client", () => {
   });
 
   it("serializes query params skipping empty/undefined values", () => {
-    expect(buildQueryString({ q: "fs", page: 2, status: undefined, empty: "" })).toBe("?q=fs&page=2");
+    expect(buildQueryString({ q: "fs", page: 2, status: undefined, empty: "" })).toBe(
+      "?q=fs&page=2",
+    );
     expect(buildQueryString({})).toBe("");
   });
 
@@ -49,15 +51,17 @@ describe("API Client", () => {
       ),
     );
 
-    await expect(apiRequest("/policies", { method: "POST", body: {} })).rejects.toSatisfy((err: unknown) => {
-      return (
-        err instanceof ApiError &&
-        err.status === 403 &&
-        err.code === "FORBIDDEN" &&
-        err.requestId === "req-abc-123" &&
-        err.message === "Requires reviewer role"
-      );
-    });
+    await expect(apiRequest("/policies", { method: "POST", body: {} })).rejects.toSatisfy(
+      (err: unknown) => {
+        return (
+          err instanceof ApiError &&
+          err.status === 403 &&
+          err.code === "FORBIDDEN" &&
+          err.requestId === "req-abc-123" &&
+          err.message === "Requires reviewer role"
+        );
+      },
+    );
   });
 
   it("maps network failures to ApiError without faking success", async () => {

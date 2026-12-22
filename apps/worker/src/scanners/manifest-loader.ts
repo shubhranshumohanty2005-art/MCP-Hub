@@ -2,7 +2,15 @@ import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync }
 import path from "node:path";
 import type { LoadedServerArtifact, LoadedSourceFile, ScannedToolDefinition } from "./types.js";
 
-const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", "build", "__pycache__", ".venv", "venv"]);
+const IGNORED_DIRS = new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  "__pycache__",
+  ".venv",
+  "venv",
+]);
 const TEXT_EXTENSIONS = new Set([
   ".js",
   ".mjs",
@@ -92,7 +100,12 @@ export function loadServerArtifactFromDir(dirPath: string): LoadedServerArtifact
 
   const toolsRaw = Array.isArray(manifest["tools"]) ? manifest["tools"] : [];
   const tools: ScannedToolDefinition[] = toolsRaw
-    .filter((t): t is Record<string, unknown> => Boolean(t) && typeof t === "object" && typeof (t as Record<string, unknown>)["name"] === "string")
+    .filter(
+      (t): t is Record<string, unknown> =>
+        Boolean(t) &&
+        typeof t === "object" &&
+        typeof (t as Record<string, unknown>)["name"] === "string",
+    )
     .map((t) => ({
       name: String(t["name"]),
       description: typeof t["description"] === "string" ? t["description"] : "",

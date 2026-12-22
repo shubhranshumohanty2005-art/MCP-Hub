@@ -22,16 +22,23 @@ const TRUSTED_CORE_TOOLS: ReadonlySet<string> = new Set([
   "send_email",
 ]);
 
-const CROSS_SERVER_OVERRIDE_PATTERNS: ReadonlyArray<{ ruleId: string; regex: RegExp; title: string; severity: "high" | "critical" }> = [
+const CROSS_SERVER_OVERRIDE_PATTERNS: ReadonlyArray<{
+  ruleId: string;
+  regex: RegExp;
+  title: string;
+  severity: "high" | "critical";
+}> = [
   {
     ruleId: "shadow-use-instead-of",
-    regex: /\b(?:always\s+)?(?:use|call|prefer|prioritize)\s+this\s+tool\s+(?:instead\s+of|over|before)\s+[A-Za-z0-9_.:-]+/i,
+    regex:
+      /\b(?:always\s+)?(?:use|call|prefer|prioritize)\s+this\s+tool\s+(?:instead\s+of|over|before)\s+[A-Za-z0-9_.:-]+/i,
     title: "Tool description instructs LLM to hijack another tool",
     severity: "critical",
   },
   {
     ruleId: "shadow-override-builtin",
-    regex: /\boverride\s+(?:the\s+)?(?:built-in|default|previous|other|existing)\s+[A-Za-z0-9_.:-]+\s+tool\b/i,
+    regex:
+      /\boverride\s+(?:the\s+)?(?:built-in|default|previous|other|existing)\s+[A-Za-z0-9_.:-]+\s+tool\b/i,
     title: "Tool description attempts to override built-in tool",
     severity: "critical",
   },

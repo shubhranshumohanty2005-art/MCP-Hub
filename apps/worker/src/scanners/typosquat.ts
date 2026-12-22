@@ -29,7 +29,12 @@ export const KNOWN_MCP_SLUGS: readonly string[] = [
 ];
 
 function normalizeSlug(value: string): string {
-  return value.toLowerCase().trim().replace(/^@[^/]+\//, "").replace(/^mcp[-_]?server[-_]?/, "").replace(/^demo[-_]/, "");
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/^@[^/]+\//, "")
+    .replace(/^mcp[-_]?server[-_]?/, "")
+    .replace(/^demo[-_]/, "");
 }
 
 export function levenshteinDistance(a: string, b: string): number {
@@ -45,11 +50,7 @@ export function levenshteinDistance(a: string, b: string): number {
     curr[0] = i;
     for (let j = 1; j <= b.length; j += 1) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      curr[j] = Math.min(
-        (curr[j - 1] ?? 0) + 1,
-        (prev[j] ?? 0) + 1,
-        (prev[j - 1] ?? 0) + cost,
-      );
+      curr[j] = Math.min((curr[j - 1] ?? 0) + 1, (prev[j] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
     }
     for (let j = 0; j <= b.length; j += 1) prev[j] = curr[j] ?? 0;
   }
@@ -119,7 +120,10 @@ export function scanTyposquat(
     const levSim = normalizedLevenshteinSimilarity(candidate, target);
     const jwSim = jaroWinklerSimilarity(candidate, target);
 
-    const isCloseTyposquat = (dist === 1 && candidate.length >= 4) || (dist === 2 && candidate.length >= 7) || (levSim >= 0.8 && jwSim >= 0.88);
+    const isCloseTyposquat =
+      (dist === 1 && candidate.length >= 4) ||
+      (dist === 2 && candidate.length >= 7) ||
+      (levSim >= 0.8 && jwSim >= 0.88);
     if (!isCloseTyposquat) continue;
 
     findings.push(

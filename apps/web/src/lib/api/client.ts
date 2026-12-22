@@ -32,7 +32,10 @@ let customBaseUrl: string | null = null;
 /**
  * Injectable hooks used strictly by unit tests; production uses Firebase ID tokens and env.apiBaseUrl.
  */
-export function configureApiClient(opts: { baseUrl?: string | null; tokenProvider?: TokenProvider | null }): void {
+export function configureApiClient(opts: {
+  baseUrl?: string | null;
+  tokenProvider?: TokenProvider | null;
+}): void {
   if ("baseUrl" in opts) customBaseUrl = opts.baseUrl ?? null;
   if ("tokenProvider" in opts) customTokenProvider = opts.tokenProvider ?? null;
 }
@@ -46,7 +49,9 @@ async function resolveToken(): Promise<string | null> {
   return getFreshIdToken(false);
 }
 
-export function buildQueryString(params?: Record<string, string | number | boolean | undefined | null>): string {
+export function buildQueryString(
+  params?: Record<string, string | number | boolean | undefined | null>,
+): string {
   if (!params) return "";
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) {
@@ -78,7 +83,8 @@ async function parseErrorResponse(res: Response): Promise<ApiError> {
 
   return new ApiError({
     status: res.status,
-    code: res.status === 401 ? "UNAUTHORIZED" : res.status === 403 ? "FORBIDDEN" : `HTTP_${res.status}`,
+    code:
+      res.status === 401 ? "UNAUTHORIZED" : res.status === 403 ? "FORBIDDEN" : `HTTP_${res.status}`,
     message: res.statusText || `Request failed with status ${res.status}`,
     requestId: headerReqId,
   });
@@ -144,7 +150,9 @@ export async function apiRequest<T>(path: string, opts: RequestOptions = {}): Pr
       throw new ApiError({
         status: 0,
         code: signal?.aborted ? "CANCELLED" : "TIMEOUT",
-        message: signal?.aborted ? "Request was cancelled." : "Request timed out. Verify API availability and retry.",
+        message: signal?.aborted
+          ? "Request was cancelled."
+          : "Request timed out. Verify API availability and retry.",
         requestId: "client-timeout",
       });
     }

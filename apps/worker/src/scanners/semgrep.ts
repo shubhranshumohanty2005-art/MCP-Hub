@@ -57,12 +57,15 @@ export function parseSemgrepJson(rawJson: string): {
   const parsed = JSON.parse(rawJson) as SemgrepJsonOutput;
   const errors = Array.isArray(parsed.errors) ? parsed.errors : [];
   const fatalErrors = errors
-    .filter((e) => e.level === "error" && (e.type === "SemgrepError" || e.code === 5 || e.code === 7))
+    .filter(
+      (e) => e.level === "error" && (e.type === "SemgrepError" || e.code === 5 || e.code === 7),
+    )
     .map((e) => e.message ?? `Semgrep error code ${e.code ?? "unknown"}`);
   const results = Array.isArray(parsed.results) ? parsed.results : [];
   const findings: StoredFindingDraft[] = results.map((item) => {
     const metaCategory = item.extra?.metadata?.category as FindingCategory | undefined;
-    const category: FindingCategory = metaCategory && VALID_CATEGORIES.has(metaCategory) ? metaCategory : "sast";
+    const category: FindingCategory =
+      metaCategory && VALID_CATEGORIES.has(metaCategory) ? metaCategory : "sast";
     const owaspLlm = (item.extra?.metadata?.owaspLlm ?? []).filter((c): c is OwaspLlmCategory =>
       /^LLM(0[1-9]|10):2025$/.test(c),
     );
@@ -136,7 +139,9 @@ export async function runSemgrepScanner(options: {
       durationMs: Date.now() - start,
       findingCount: 0,
       findings: [],
-      ...(execRes.exitCode !== 0 ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` } : {}),
+      ...(execRes.exitCode !== 0
+        ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` }
+        : {}),
     };
   }
 

@@ -135,7 +135,10 @@ export function computeRiskScore(findings: readonly RiskFindingInput[]): RiskSco
     }
 
     categoryUsed.set(finding.category, used + awarded);
-    categoryUncapped.set(finding.category, (categoryUncapped.get(finding.category) ?? 0) + weighted);
+    categoryUncapped.set(
+      finding.category,
+      (categoryUncapped.get(finding.category) ?? 0) + weighted,
+    );
     categoryCounts.set(finding.category, (categoryCounts.get(finding.category) ?? 0) + 1);
 
     uncappedSum += weighted;

@@ -122,7 +122,12 @@ export function AnimatedProxyFlow() {
   const edgeAgentToProxyColor =
     step === 0 ? "var(--risk-safe)" : step === 1 ? "var(--risk-critical)" : "var(--color-accent)";
   const edgeProxyToSandboxColor = step === 0 ? "var(--risk-safe)" : "var(--border-strong)";
-  const edgeProxyToAuditColor = step === 2 ? "var(--color-accent)" : step === 1 ? "var(--risk-critical)" : "var(--border-default)";
+  const edgeProxyToAuditColor =
+    step === 2
+      ? "var(--color-accent)"
+      : step === 1
+        ? "var(--risk-critical)"
+        : "var(--border-default)";
 
   return (
     <div className="flow-demo-card">
@@ -201,16 +206,48 @@ export function AnimatedProxyFlow() {
             </desc>
 
             <defs>
-              <marker id="arrow-safe" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <marker
+                id="arrow-safe"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--risk-safe)" />
               </marker>
-              <marker id="arrow-critical" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <marker
+                id="arrow-critical"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--risk-critical)" />
               </marker>
-              <marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <marker
+                id="arrow-accent"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-accent)" />
               </marker>
-              <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <marker
+                id="arrow-muted"
+                viewBox="0 0 10 10"
+                refX="9"
+                refY="5"
+                markerWidth="6"
+                markerHeight="6"
+                orient="auto-start-reverse"
+              >
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border-strong)" />
               </marker>
             </defs>
@@ -257,7 +294,12 @@ export function AnimatedProxyFlow() {
             />
             {step === 1 ? (
               <g transform="translate(617, 78)">
-                <circle r="13" fill="var(--bg-canvas)" stroke="var(--risk-critical)" strokeWidth="2" />
+                <circle
+                  r="13"
+                  fill="var(--bg-canvas)"
+                  stroke="var(--risk-critical)"
+                  strokeWidth="2"
+                />
                 <line x1="-6" y1="-6" x2="6" y2="6" stroke="var(--risk-critical)" strokeWidth="2" />
                 <line x1="6" y1="-6" x2="-6" y2="6" stroke="var(--risk-critical)" strokeWidth="2" />
               </g>
@@ -405,7 +447,7 @@ export function AnimatedProxyFlow() {
               fontFamily="var(--font-mono)"
               fontSize="10"
             >
-              1. Auth API key   2. Verify sha256
+              1. Auth API key 2. Verify sha256
             </text>
             <text
               x="332"
@@ -414,7 +456,7 @@ export function AnimatedProxyFlow() {
               fontFamily="var(--font-mono)"
               fontSize="10"
             >
-              3. Policy engine  4. Redact secrets
+              3. Policy engine 4. Redact secrets
             </text>
 
             {/* Node 3: Sandboxed Server */}

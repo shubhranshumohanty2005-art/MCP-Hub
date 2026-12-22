@@ -54,11 +54,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           const Icon = TONE_ICON[t.tone];
           return (
             <div key={t.id} className={`toast ${t.tone}`} role="status">
-              <Icon size={16} style={{ color: TONE_COLOR[t.tone], flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+              <Icon
+                size={16}
+                style={{ color: TONE_COLOR[t.tone], flexShrink: 0, marginTop: 2 }}
+                aria-hidden="true"
+              />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 12 }}>{t.title}</div>
                 {t.description ? (
-                  <div className="text-xs text-muted" style={{ marginTop: 2, wordBreak: "break-word" }}>
+                  <div
+                    className="text-xs text-muted"
+                    style={{ marginTop: 2, wordBreak: "break-word" }}
+                  >
                     {t.description}
                   </div>
                 ) : null}

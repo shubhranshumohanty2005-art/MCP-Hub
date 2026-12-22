@@ -58,7 +58,8 @@ export function parseOsvJson(rawJson: string): StoredFindingDraft[] {
             category: "dependency_vuln",
             severity: mapOsvSeverity(vuln),
             title: `${id} in ${name}@${version}`,
-            description: vuln.summary || vuln.details || `OSV advisory ${id} affects ${name}@${version}.`,
+            description:
+              vuln.summary || vuln.details || `OSV advisory ${id} affects ${name}@${version}.`,
             file,
             evidence: `${name}@${version}`,
             cveIds: allIds,
@@ -122,7 +123,9 @@ export async function runOsvScanner(options: {
       durationMs: Date.now() - start,
       findingCount: 0,
       findings: [],
-      ...(execRes.exitCode !== 0 ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` } : {}),
+      ...(execRes.exitCode !== 0
+        ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` }
+        : {}),
     };
   }
 

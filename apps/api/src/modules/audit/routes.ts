@@ -54,9 +54,8 @@ export function createAuditRouter(_deps: AppDeps): Router {
     requireRole("developer", "reviewer", "admin"),
     validateQuery(ListAuditQuerySchema),
     asyncHandler(async (req, res) => {
-      const { page, limit, action, resourceType, traceId, from, to } = req.validatedQuery as z.infer<
-        typeof ListAuditQuerySchema
-      >;
+      const { page, limit, action, resourceType, traceId, from, to } =
+        req.validatedQuery as z.infer<typeof ListAuditQuerySchema>;
       const filter: Record<string, unknown> = {};
       if (action) filter.action = action;
       if (resourceType) filter.resourceType = resourceType;
@@ -144,7 +143,9 @@ export function createAuditRouter(_deps: AppDeps): Router {
 
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Content-Disposition", 'attachment; filename="mcphub-audit-log.json"');
-      res.status(200).send(JSON.stringify({ exportedAt: new Date().toISOString(), items: entries }, null, 2));
+      res
+        .status(200)
+        .send(JSON.stringify({ exportedAt: new Date().toISOString(), items: entries }, null, 2));
     }),
   );
 

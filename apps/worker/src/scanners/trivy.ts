@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { normalizeFinding, normalizeSeverity, redactSecrets, type StoredFindingDraft } from "../normalize.js";
+import {
+  normalizeFinding,
+  normalizeSeverity,
+  redactSecrets,
+  type StoredFindingDraft,
+} from "../normalize.js";
 import { execFileSafe } from "./exec-safe.js";
 import type { ScannerExecutionResult } from "./types.js";
 
@@ -78,7 +83,10 @@ export function parseTrivyJson(rawJson: string): StoredFindingDraft[] {
           category: "sast",
           severity: normalizeSeverity(misconfig.Severity),
           title: misconfig.Title || `Misconfiguration: ${ruleId}`,
-          description: misconfig.Description || misconfig.Message || `Trivy misconfiguration finding ${ruleId}.`,
+          description:
+            misconfig.Description ||
+            misconfig.Message ||
+            `Trivy misconfiguration finding ${ruleId}.`,
           file: res.Target,
           line: misconfig.CauseMetadata?.StartLine,
           evidence: misconfig.Message || misconfig.Resolution || ruleId,
@@ -122,9 +130,12 @@ export async function runTrivyScanner(options: {
   const mode = options.mode ?? "fs";
   const scanners = options.scanners ?? (mode === "fs" ? "vuln,misconfig,secret" : "vuln,secret");
   const cacheDir = options.cacheDir ?? process.env.TRIVY_CACHE_DIR;
-  const effectiveCacheDir = cacheDir || (process.env.HOME ? path.join(process.env.HOME, ".cache", "trivy") : undefined);
-  const hasCachedDb = effectiveCacheDir ? existsSync(path.join(effectiveCacheDir, "db", "trivy.db")) : false;
-  const wantSkipDb = options.skipDbUpdate ?? (process.env.TRIVY_SKIP_DB_UPDATE === "true");
+  const effectiveCacheDir =
+    cacheDir || (process.env.HOME ? path.join(process.env.HOME, ".cache", "trivy") : undefined);
+  const hasCachedDb = effectiveCacheDir
+    ? existsSync(path.join(effectiveCacheDir, "db", "trivy.db"))
+    : false;
+  const wantSkipDb = options.skipDbUpdate ?? process.env.TRIVY_SKIP_DB_UPDATE === "true";
 
   const args = [mode, "--format", "json", "--quiet", "--no-progress", "--scanners", scanners];
   if (cacheDir) {
@@ -164,7 +175,9 @@ export async function runTrivyScanner(options: {
       durationMs: Date.now() - start,
       findingCount: 0,
       findings: [],
-      ...(execRes.exitCode !== 0 ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` } : {}),
+      ...(execRes.exitCode !== 0
+        ? { error: execRes.stderr.slice(0, 400) || `exit code ${execRes.exitCode}` }
+        : {}),
     };
   }
 

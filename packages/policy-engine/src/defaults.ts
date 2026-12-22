@@ -11,8 +11,7 @@ export const DEFAULT_POLICIES: PolicyRule[] = [
   {
     ruleId: "pol-finance-no-network",
     name: "Finance Agent Network Isolation",
-    description:
-      "Explicit deny: no server with network egress may touch an agent tagged finance.",
+    description: "Explicit deny: no server with network egress may touch an agent tagged finance.",
     enabled: true,
     priority: 10,
     effect: "block",

@@ -33,7 +33,8 @@ export function parseGitleaksJson(rawJson: string): StoredFindingDraft[] {
       category: "secret",
       severity: "critical",
       title: `Hardcoded secret detected (${ruleId})`,
-      description: leak.Description ?? `Gitleaks rule ${ruleId} matched a potential hardcoded credential.`,
+      description:
+        leak.Description ?? `Gitleaks rule ${ruleId} matched a potential hardcoded credential.`,
       file: leak.File,
       line: leak.StartLine,
       column: leak.StartColumn,
@@ -111,7 +112,9 @@ export async function runGitleaksScanner(options: {
         durationMs: Date.now() - start,
         findingCount: 0,
         findings: [],
-        error: execRes.stderr.slice(0, 400) || `gitleaks exited ${execRes.exitCode} without writing report`,
+        error:
+          execRes.stderr.slice(0, 400) ||
+          `gitleaks exited ${execRes.exitCode} without writing report`,
       };
     }
 

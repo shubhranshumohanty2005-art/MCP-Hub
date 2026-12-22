@@ -1,0 +1,6 @@
+# Generated or vendored artifacts
+apps/web/src/lib/api/schema.d.ts
+**/dist/**
+**/node_modules/**
+pnpm-lock.yaml
+services/ai/training/colab.ipynb

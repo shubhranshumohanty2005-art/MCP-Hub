@@ -15,7 +15,9 @@ export function startWorkerHealthServer(port?: number) {
   let runningWorkers: ReturnType<typeof startScanWorkers> | null = null;
 
   if (config.mongoUri) {
-    connectMongo(config.mongoUri).catch((err) => console.error("[worker] mongo connect error:", err.message));
+    connectMongo(config.mongoUri).catch((err) =>
+      console.error("[worker] mongo connect error:", err.message),
+    );
   }
   if (config.redisUrl) {
     redis = new Redis(config.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 2 });

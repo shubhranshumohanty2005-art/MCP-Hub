@@ -58,7 +58,10 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
   );
 }
 
-const SCAN_STATUS_CFG: Record<ScanStatus, { label: string; className: string; Icon: typeof Activity }> = {
+const SCAN_STATUS_CFG: Record<
+  ScanStatus,
+  { label: string; className: string; Icon: typeof Activity }
+> = {
   queued: { label: "QUEUED", className: "badge-low", Icon: Clock },
   running: { label: "RUNNING", className: "badge-accent", Icon: Activity },
   completed: { label: "COMPLETED", className: "badge-safe", Icon: CheckCircle2 },
@@ -76,7 +79,10 @@ export function ScanStatusBadge({ status }: { status: ScanStatus }) {
   );
 }
 
-const APPROVAL_STATUS_CFG: Record<ApprovalStatus, { label: string; className: string; Icon: typeof Clock }> = {
+const APPROVAL_STATUS_CFG: Record<
+  ApprovalStatus,
+  { label: string; className: string; Icon: typeof Clock }
+> = {
   pending: { label: "PENDING", className: "badge-medium", Icon: Clock },
   approved: { label: "APPROVED", className: "badge-safe", Icon: CheckCircle2 },
   denied: { label: "DENIED", className: "badge-critical", Icon: Ban },

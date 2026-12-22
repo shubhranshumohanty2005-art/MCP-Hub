@@ -77,7 +77,9 @@ export function createFirebaseAuthProvider(config: ApiConfig, logger: Logger): A
         });
       }
       firebaseAuth = getAuth(firebaseApp);
-      logger.info("Firebase Admin SDK initialized", { projectId: config.firebase.projectId ?? "adc" });
+      logger.info("Firebase Admin SDK initialized", {
+        projectId: config.firebase.projectId ?? "adc",
+      });
     } catch (err) {
       logger.error("Failed to initialize Firebase Admin SDK", { error: err });
       firebaseAuth = null;

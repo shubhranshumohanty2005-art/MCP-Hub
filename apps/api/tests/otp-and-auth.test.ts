@@ -128,7 +128,9 @@ describeMongo("Email OTP abuse cases & Firebase auth bootstrap", () => {
       body: JSON.stringify({ email: "brute@example.com", code: wrongOtp }),
     });
     expect(fifth.status).toBe(429);
-    expect(((await fifth.json()) as { error: { code: string } }).error.code).toBe("OTP_MAX_ATTEMPTS");
+    expect(((await fifth.json()) as { error: { code: string } }).error.code).toBe(
+      "OTP_MAX_ATTEMPTS",
+    );
 
     // Code must be deleted — even the real OTP now fails
     const retryReal = await fetch(`${baseUrl}/api/v1/auth/otp/verify`, {

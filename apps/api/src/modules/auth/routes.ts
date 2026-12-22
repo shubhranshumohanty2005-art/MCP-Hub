@@ -86,8 +86,7 @@ export function createAuthRouter(deps: AppDeps): Router {
       }
 
       const shouldBeAdmin =
-        Boolean(deps.config.adminEmail) &&
-        normalizedEmail === deps.config.adminEmail.toLowerCase();
+        Boolean(deps.config.adminEmail) && normalizedEmail === deps.config.adminEmail.toLowerCase();
 
       let doc = await UserModel.findOne({ firebaseUid: fbUser.uid });
       if (!doc) {

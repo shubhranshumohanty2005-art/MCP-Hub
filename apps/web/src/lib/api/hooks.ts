@@ -43,7 +43,8 @@ export const queryKeys = {
   servers: (params: Record<string, unknown>) => ["servers", params] as const,
   server: (serverId: string) => ["servers", "detail", serverId] as const,
   serverVersions: (serverId: string) => ["servers", "versions", serverId] as const,
-  serverTools: (serverId: string, versionId?: string) => ["servers", "tools", serverId, versionId ?? "latest"] as const,
+  serverTools: (serverId: string, versionId?: string) =>
+    ["servers", "tools", serverId, versionId ?? "latest"] as const,
   versionDiff: (serverId: string, versionId: string, baseVersionId?: string) =>
     ["servers", "diff", serverId, versionId, baseVersionId ?? "prev"] as const,
   scans: (params: Record<string, unknown>) => ["scans", params] as const,
@@ -98,12 +99,19 @@ export function useServer(serverId: string | undefined) {
 export function useServerVersions(serverId: string | undefined) {
   return useQuery({
     queryKey: queryKeys.serverVersions(serverId ?? ""),
-    queryFn: () => apiRequest<{ items: ServerVersion[] }>(`/servers/${encodeURIComponent(serverId ?? "")}/versions`),
+    queryFn: () =>
+      apiRequest<{ items: ServerVersion[] }>(
+        `/servers/${encodeURIComponent(serverId ?? "")}/versions`,
+      ),
     enabled: Boolean(serverId),
   });
 }
 
-export function useVersionDiff(serverId: string | undefined, versionId: string | undefined, baseVersionId?: string) {
+export function useVersionDiff(
+  serverId: string | undefined,
+  versionId: string | undefined,
+  baseVersionId?: string,
+) {
   return useQuery({
     queryKey: queryKeys.versionDiff(serverId ?? "", versionId ?? "", baseVersionId),
     queryFn: () =>
@@ -119,9 +127,12 @@ export function useServerTools(serverId: string | undefined, versionId?: string)
   return useQuery({
     queryKey: queryKeys.serverTools(serverId ?? "", versionId),
     queryFn: () =>
-      apiRequest<{ items: ToolDefinition[] }>(`/servers/${encodeURIComponent(serverId ?? "")}/tools`, {
-        query: { versionId },
-      }),
+      apiRequest<{ items: ToolDefinition[] }>(
+        `/servers/${encodeURIComponent(serverId ?? "")}/tools`,
+        {
+          query: { versionId },
+        },
+      ),
     enabled: Boolean(serverId),
   });
 }
@@ -145,7 +156,11 @@ export function useImportServer() {
 export function useReviewServer(serverId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { versionId: string; action: "approve" | "reject" | "revoke"; reason: string }) =>
+    mutationFn: (payload: {
+      versionId: string;
+      action: "approve" | "reject" | "revoke";
+      reason: string;
+    }) =>
       apiRequest<{ server: Server; version: ServerVersion }>(
         `/servers/${encodeURIComponent(serverId)}/review`,
         { method: "POST", body: payload },
@@ -160,7 +175,12 @@ export function useReviewServer(serverId: string) {
   });
 }
 
-export function useScans(params: { page?: number; limit?: number; serverId?: string; status?: ScanStatus }) {
+export function useScans(params: {
+  page?: number;
+  limit?: number;
+  serverId?: string;
+  status?: ScanStatus;
+}) {
   return useQuery({
     queryKey: queryKeys.scans({ ...params }),
     queryFn: () => apiRequest<Paginated<Scan>>("/scans", { query: { ...params } }),
@@ -170,8 +190,11 @@ export function useScans(params: { page?: number; limit?: number; serverId?: str
 export function useTriggerScan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { serverId: string; versionId: string; scanType?: "static" | "sandbox" | "diff" | "full" }) =>
-      apiRequest<Scan>("/scans", { method: "POST", body: payload }),
+    mutationFn: (payload: {
+      serverId: string;
+      versionId: string;
+      scanType?: "static" | "sandbox" | "diff" | "full";
+    }) => apiRequest<Scan>("/scans", { method: "POST", body: payload }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["scans"] });
       void qc.invalidateQueries({ queryKey: ["servers"] });
@@ -204,7 +227,11 @@ export function useExplainFinding() {
   });
 }
 
-export function usePermissionGraph(params: { agentId?: string; serverId?: string; decision?: Decision }) {
+export function usePermissionGraph(params: {
+  agentId?: string;
+  serverId?: string;
+  decision?: Decision;
+}) {
   return useQuery({
     queryKey: queryKeys.graph({ ...params }),
     queryFn: () => apiRequest<PermissionGraph>("/servers/graph", { query: { ...params } }),
@@ -221,7 +248,8 @@ export function usePolicies() {
 export function useCreatePolicy() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: PolicyInput) => apiRequest<Policy>("/policies", { method: "POST", body: payload }),
+    mutationFn: (payload: PolicyInput) =>
+      apiRequest<Policy>("/policies", { method: "POST", body: payload }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.policies });
       void qc.invalidateQueries({ queryKey: ["graph"] });
@@ -233,7 +261,10 @@ export function useUpdatePolicy() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ policyId, payload }: { policyId: string; payload: PolicyInput }) =>
-      apiRequest<Policy>(`/policies/${encodeURIComponent(policyId)}`, { method: "PATCH", body: payload }),
+      apiRequest<Policy>(`/policies/${encodeURIComponent(policyId)}`, {
+        method: "PATCH",
+        body: payload,
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.policies });
       void qc.invalidateQueries({ queryKey: ["graph"] });
@@ -271,7 +302,15 @@ export function useApprovals(params: { page?: number; limit?: number; status?: A
 export function useResolveApproval() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ approvalId, decision, note }: { approvalId: string; decision: "approved" | "denied"; note?: string }) =>
+    mutationFn: ({
+      approvalId,
+      decision,
+      note,
+    }: {
+      approvalId: string;
+      decision: "approved" | "denied";
+      note?: string;
+    }) =>
       apiRequest<ApprovalRequest>(`/approvals/${encodeURIComponent(approvalId)}/resolve`, {
         method: "POST",
         body: { decision, note },
@@ -301,7 +340,10 @@ export function useUpdateAlert() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ alertId, status }: { alertId: string; status: "acknowledged" | "resolved" }) =>
-      apiRequest<Alert>(`/alerts/${encodeURIComponent(alertId)}`, { method: "PATCH", body: { status } }),
+      apiRequest<Alert>(`/alerts/${encodeURIComponent(alertId)}`, {
+        method: "PATCH",
+        body: { status },
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["alerts"] });
       void qc.invalidateQueries({ queryKey: ["dashboard"] });
@@ -371,8 +413,12 @@ export function useAgents() {
 export function useCreateAgent() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: { name: string; description?: string; tags?: string[]; rateLimitPerMin?: number }) =>
-      apiRequest<Agent>("/agents", { method: "POST", body: payload }),
+    mutationFn: (payload: {
+      name: string;
+      description?: string;
+      tags?: string[];
+      rateLimitPerMin?: number;
+    }) => apiRequest<Agent>("/agents", { method: "POST", body: payload }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.agents });
       void qc.invalidateQueries({ queryKey: ["graph"] });
@@ -383,7 +429,15 @@ export function useCreateAgent() {
 export function useCreateAgentKey() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ agentId, label, expiresInDays }: { agentId: string; label: string; expiresInDays?: number }) =>
+    mutationFn: ({
+      agentId,
+      label,
+      expiresInDays,
+    }: {
+      agentId: string;
+      label: string;
+      expiresInDays?: number;
+    }) =>
       apiRequest<CreatedAgentKey>(`/agents/${encodeURIComponent(agentId)}/keys`, {
         method: "POST",
         body: { label, expiresInDays },
@@ -398,16 +452,22 @@ export function useRevokeAgentKey() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ agentId, keyId }: { agentId: string; keyId: string }) =>
-      apiRequest<Agent>(`/agents/${encodeURIComponent(agentId)}/keys/${encodeURIComponent(keyId)}/revoke`, {
-        method: "POST",
-      }),
+      apiRequest<Agent>(
+        `/agents/${encodeURIComponent(agentId)}/keys/${encodeURIComponent(keyId)}/revoke`,
+        {
+          method: "POST",
+        },
+      ),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.agents });
     },
   });
 }
 
-export function useUsers(params: { page?: number; limit?: number; role?: Role; search?: string }, enabled = true) {
+export function useUsers(
+  params: { page?: number; limit?: number; role?: Role; search?: string },
+  enabled = true,
+) {
   return useQuery({
     queryKey: queryKeys.users({ ...params }),
     queryFn: () => apiRequest<Paginated<User>>("/users", { query: { ...params } }),
@@ -419,7 +479,10 @@ export function useUpdateUserRole() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ userId, role }: { userId: string; role: Role }) =>
-      apiRequest<User>(`/users/${encodeURIComponent(userId)}/role`, { method: "PATCH", body: { role } }),
+      apiRequest<User>(`/users/${encodeURIComponent(userId)}/role`, {
+        method: "PATCH",
+        body: { role },
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["users"] });
     },

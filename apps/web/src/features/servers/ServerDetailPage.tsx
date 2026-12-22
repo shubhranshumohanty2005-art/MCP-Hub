@@ -100,8 +100,16 @@ export function ServerDetailPage() {
   const handleRescan = async () => {
     if (!currentVersionId) return;
     try {
-      await triggerScan.mutateAsync({ serverId: server.id, versionId: currentVersionId, scanType: "full" });
-      pushToast({ tone: "info", title: "Scan queued", description: "Live progress will stream over WebSocket." });
+      await triggerScan.mutateAsync({
+        serverId: server.id,
+        versionId: currentVersionId,
+        scanType: "full",
+      });
+      pushToast({
+        tone: "info",
+        title: "Scan queued",
+        description: "Live progress will stream over WebSocket.",
+      });
     } catch (err: unknown) {
       pushToast({
         tone: "error",
@@ -123,7 +131,11 @@ export function ServerDetailPage() {
   return (
     <div className="stack-4">
       <div>
-        <Link to="/app/registry" className="row text-xs text-muted" style={{ display: "inline-flex" }}>
+        <Link
+          to="/app/registry"
+          className="row text-xs text-muted"
+          style={{ display: "inline-flex" }}
+        >
           <ArrowLeft size={13} aria-hidden="true" />
           Back to Registry
         </Link>
@@ -165,21 +177,36 @@ export function ServerDetailPage() {
 
           {reviewerAllowed && currentVersionId ? (
             <>
-              <button type="button" className="btn btn-success" onClick={() => setReviewAction("approve")}>
+              <button
+                type="button"
+                className="btn btn-success"
+                onClick={() => setReviewAction("approve")}
+              >
                 <CheckCircle2 size={14} aria-hidden="true" />
                 Approve
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => setReviewAction("reject")}>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => setReviewAction("reject")}
+              >
                 <XCircle size={14} aria-hidden="true" />
                 Reject
               </button>
-              <button type="button" className="btn btn-danger" onClick={() => setReviewAction("revoke")}>
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={() => setReviewAction("revoke")}
+              >
                 <ShieldOff size={14} aria-hidden="true" />
                 Revoke
               </button>
             </>
           ) : (
-            <span className="badge" title="Reviewer or admin role required to approve/reject/revoke">
+            <span
+              className="badge"
+              title="Reviewer or admin role required to approve/reject/revoke"
+            >
               Read-only review (requires reviewer+)
             </span>
           )}
@@ -239,7 +266,10 @@ export function ServerDetailPage() {
                 <CapabilityChip key={c} capability={c} />
               ))}
             </div>
-            <div className="stack-2 text-xs text-muted" style={{ borderTop: "1px solid var(--border-default)", paddingTop: 12 }}>
+            <div
+              className="stack-2 text-xs text-muted"
+              style={{ borderTop: "1px solid var(--border-default)", paddingTop: 12 }}
+            >
               <div className="row-between">
                 <span>Source URL</span>
                 <span className="mono">{server.sourceUrl ?? "—"}</span>
@@ -265,7 +295,9 @@ export function ServerDetailPage() {
               <RiskBadge tier={server.riskTier} score={server.riskScore} />
             </div>
             {(currentVersion?.riskBreakdown?.length ?? 0) === 0 ? (
-              <p className="text-muted">No risk points attributed to findings for the current version.</p>
+              <p className="text-muted">
+                No risk points attributed to findings for the current version.
+              </p>
             ) : (
               <div className="table-wrap">
                 <table className="table">
@@ -278,7 +310,11 @@ export function ServerDetailPage() {
                   </thead>
                   <tbody>
                     {currentVersion!.riskBreakdown!.map((item) => (
-                      <tr key={item.findingId} className="clickable" onClick={() => setActiveTab("findings")}>
+                      <tr
+                        key={item.findingId}
+                        className="clickable"
+                        onClick={() => setActiveTab("findings")}
+                      >
                         <td>
                           <div style={{ fontWeight: 500 }}>{item.title}</div>
                           <div className="text-xs mono text-muted">
@@ -309,7 +345,11 @@ export function ServerDetailPage() {
         ) : toolsQuery.isError ? (
           <ErrorState error={toolsQuery.error} onRetry={() => void toolsQuery.refetch()} />
         ) : (toolsQuery.data?.items.length ?? 0) === 0 ? (
-          <EmptyState icon={<Wrench size={18} />} title="No tools discovered" description="Run a scan to enumerate MCP tool definitions and schemas." />
+          <EmptyState
+            icon={<Wrench size={18} />}
+            title="No tools discovered"
+            description="Run a scan to enumerate MCP tool definitions and schemas."
+          />
         ) : (
           <div className="stack-3">
             {toolsQuery.data!.items.map((tool) => (
@@ -328,7 +368,9 @@ export function ServerDetailPage() {
                       </span>
                     ) : null}
                     {tool.poisonLabel && tool.poisonLabel !== "benign" ? (
-                      <span className={`badge ${tool.poisonLabel === "malicious" ? "badge-critical" : "badge-medium"}`}>
+                      <span
+                        className={`badge ${tool.poisonLabel === "malicious" ? "badge-critical" : "badge-medium"}`}
+                      >
                         Poison: {tool.poisonLabel}
                       </span>
                     ) : null}
@@ -367,12 +409,18 @@ export function ServerDetailPage() {
             <h2 className="section-title">Declared & Inferred Permission Manifest</h2>
           </div>
           {!currentVersion?.permissionManifest ? (
-            <EmptyState title="No permission manifest available" description="Permission boundaries are populated during static and sandbox scanning." />
+            <EmptyState
+              title="No permission manifest available"
+              description="Permission boundaries are populated during static and sandbox scanning."
+            />
           ) : (
             <div className="grid-2">
               <div className="card-raised stack-2">
                 <div className="text-xs text-muted">Shell Execution</div>
-                <span className={`badge ${currentVersion.permissionManifest.shellExec ? "badge-critical" : "badge-safe"}`} style={{ width: "fit-content" }}>
+                <span
+                  className={`badge ${currentVersion.permissionManifest.shellExec ? "badge-critical" : "badge-safe"}`}
+                  style={{ width: "fit-content" }}
+                >
                   {currentVersion.permissionManifest.shellExec ? "ENABLED" : "NONE"}
                 </span>
               </div>
@@ -387,19 +435,22 @@ export function ServerDetailPage() {
               <div className="card-raised stack-2">
                 <div className="text-xs text-muted">File Access Paths</div>
                 <pre className="code-block">
-                  {(currentVersion.permissionManifest.fileAccess ?? []).join("\n") || "None declared"}
+                  {(currentVersion.permissionManifest.fileAccess ?? []).join("\n") ||
+                    "None declared"}
                 </pre>
               </div>
               <div className="card-raised stack-2">
                 <div className="text-xs text-muted">Network Egress Targets</div>
                 <pre className="code-block">
-                  {(currentVersion.permissionManifest.networkEgress ?? []).join("\n") || "None declared"}
+                  {(currentVersion.permissionManifest.networkEgress ?? []).join("\n") ||
+                    "None declared"}
                 </pre>
               </div>
               <div className="card-raised stack-2">
                 <div className="text-xs text-muted">Secret / Env Access</div>
                 <pre className="code-block">
-                  {(currentVersion.permissionManifest.secretAccess ?? []).join("\n") || "None declared"}
+                  {(currentVersion.permissionManifest.secretAccess ?? []).join("\n") ||
+                    "None declared"}
                 </pre>
               </div>
             </div>
@@ -414,7 +465,10 @@ export function ServerDetailPage() {
         ) : findingsQuery.isError ? (
           <ErrorState error={findingsQuery.error} onRetry={() => void findingsQuery.refetch()} />
         ) : (findingsQuery.data?.items.length ?? 0) === 0 ? (
-          <EmptyState title="No security findings" description="No vulnerabilities, poisoning attempts, or policy violations were reported for this server." />
+          <EmptyState
+            title="No security findings"
+            description="No vulnerabilities, poisoning attempts, or policy violations were reported for this server."
+          />
         ) : (
           <div className="stack-3">
             {findingsQuery.data!.items.map((f) => {
@@ -471,9 +525,15 @@ export function ServerDetailPage() {
                   ) : null}
 
                   {aiExp ? (
-                    <div className="card-raised stack-2" style={{ borderColor: "var(--color-accent-border)" }}>
+                    <div
+                      className="card-raised stack-2"
+                      style={{ borderColor: "var(--color-accent-border)" }}
+                    >
                       <div className="row-between">
-                        <span className="text-xs" style={{ fontWeight: 600, color: "var(--color-accent)" }}>
+                        <span
+                          className="text-xs"
+                          style={{ fontWeight: 600, color: "var(--color-accent)" }}
+                        >
                           AI Explanation ({aiExp.modelUsed})
                         </span>
                       </div>
@@ -504,7 +564,11 @@ export function ServerDetailPage() {
         scansQuery.isLoading ? (
           <LoadingSkeleton />
         ) : !latestScan ? (
-          <EmptyState icon={<Activity size={18} />} title="No sandbox run yet" description="Trigger a scan to execute dynamic fuzzing inside the isolated SandboxRunner container." />
+          <EmptyState
+            icon={<Activity size={18} />}
+            title="No sandbox run yet"
+            description="Trigger a scan to execute dynamic fuzzing inside the isolated SandboxRunner container."
+          />
         ) : (
           <div className="grid-2">
             <div className="card stack-3">
@@ -517,13 +581,19 @@ export function ServerDetailPage() {
               ) : (
                 <div className="stack-2">
                   {latestScan.sandboxTimeline!.map((ev, idx) => (
-                    <div key={idx} className="card-raised row-between" style={{ alignItems: "flex-start" }}>
+                    <div
+                      key={idx}
+                      className="card-raised row-between"
+                      style={{ alignItems: "flex-start" }}
+                    >
                       <div className="stack-2" style={{ gap: 2 }}>
                         <div className="row">
                           <span className="mono" style={{ fontWeight: 600 }}>
                             {ev.event}
                           </span>
-                          {ev.blocked ? <span className="badge badge-critical">BLOCKED</span> : null}
+                          {ev.blocked ? (
+                            <span className="badge badge-critical">BLOCKED</span>
+                          ) : null}
                         </div>
                         <span className="text-xs text-muted">{ev.detail}</span>
                       </div>
@@ -537,7 +607,10 @@ export function ServerDetailPage() {
             <div className="card stack-3">
               <h2 className="section-title">Sinkhole Egress Hits</h2>
               {(latestScan.sinkholeHits?.length ?? 0) === 0 ? (
-                <EmptyState title="Zero sinkhole hits" description="The server did not attempt unexpected outbound HTTP traffic during fuzzing." />
+                <EmptyState
+                  title="Zero sinkhole hits"
+                  description="The server did not attempt unexpected outbound HTTP traffic during fuzzing."
+                />
               ) : (
                 <div className="table-wrap">
                   <table className="table">
@@ -555,7 +628,9 @@ export function ServerDetailPage() {
                           <td className="mono text-xs">{hit.url}</td>
                           <td>
                             {hit.matchedCanary ? (
-                              <span className="badge badge-critical">EXFIL: {hit.matchedCanary}</span>
+                              <span className="badge badge-critical">
+                                EXFIL: {hit.matchedCanary}
+                              </span>
                             ) : (
                               <span className="text-muted">—</span>
                             )}
@@ -577,7 +652,9 @@ export function ServerDetailPage() {
           <div className="card toolbar">
             <Diff size={16} className="text-muted" aria-hidden="true" />
             <div className="row">
-              <label className="text-xs text-muted" htmlFor="base-ver">Base:</label>
+              <label className="text-xs text-muted" htmlFor="base-ver">
+                Base:
+              </label>
               <select
                 id="base-ver"
                 className="select"
@@ -594,7 +671,9 @@ export function ServerDetailPage() {
               </select>
             </div>
             <div className="row">
-              <label className="text-xs text-muted" htmlFor="target-ver">Target:</label>
+              <label className="text-xs text-muted" htmlFor="target-ver">
+                Target:
+              </label>
               <select
                 id="target-ver"
                 className="select"
@@ -612,21 +691,28 @@ export function ServerDetailPage() {
           </div>
 
           {diffQuery.isLoading ? <LoadingSkeleton /> : null}
-          {diffQuery.isError ? <ErrorState error={diffQuery.error} onRetry={() => void diffQuery.refetch()} /> : null}
+          {diffQuery.isError ? (
+            <ErrorState error={diffQuery.error} onRetry={() => void diffQuery.refetch()} />
+          ) : null}
 
           {diffQuery.data ? (
             <div className="stack-3">
               {diffQuery.data.approvalRevoked ? (
                 <div className="callout danger">
                   <AlertTriangle size={15} aria-hidden="true" />
-                  <span>Approval was automatically revoked due to breaking tool or capability changes.</span>
+                  <span>
+                    Approval was automatically revoked due to breaking tool or capability changes.
+                  </span>
                 </div>
               ) : null}
 
               {diffQuery.data.modifiedTools.length === 0 &&
               diffQuery.data.addedTools.length === 0 &&
               diffQuery.data.removedTools.length === 0 ? (
-                <EmptyState title="No tool changes detected" description="The selected versions have identical tool hashes and descriptions." />
+                <EmptyState
+                  title="No tool changes detected"
+                  description="The selected versions have identical tool hashes and descriptions."
+                />
               ) : (
                 <>
                   {diffQuery.data.modifiedTools.map((mt) => (
@@ -646,7 +732,10 @@ export function ServerDetailPage() {
                           <div className="text-xs text-muted">Previous Description</div>
                           <HiddenCharRenderer text={mt.oldDescription ?? "—"} />
                         </div>
-                        <div className="card-raised stack-2" style={{ borderColor: "var(--risk-medium-border)" }}>
+                        <div
+                          className="card-raised stack-2"
+                          style={{ borderColor: "var(--risk-medium-border)" }}
+                        >
                           <div className="text-xs text-muted">New Description</div>
                           <HiddenCharRenderer text={mt.newDescription ?? "—"} showSummary />
                         </div>
@@ -656,14 +745,18 @@ export function ServerDetailPage() {
                   {diffQuery.data.addedTools.map((t) => (
                     <div key={t.id} className="card row-between">
                       <span className="badge badge-safe">ADDED</span>
-                      <span className="mono" style={{ flex: 1, marginLeft: 8 }}>{t.name}</span>
+                      <span className="mono" style={{ flex: 1, marginLeft: 8 }}>
+                        {t.name}
+                      </span>
                       <HashChip hash={t.toolHash} />
                     </div>
                   ))}
                   {diffQuery.data.removedTools.map((t) => (
                     <div key={t.id} className="card row-between">
                       <span className="badge badge-critical">REMOVED</span>
-                      <span className="mono" style={{ flex: 1, marginLeft: 8 }}>{t.name}</span>
+                      <span className="mono" style={{ flex: 1, marginLeft: 8 }}>
+                        {t.name}
+                      </span>
                       <HashChip hash={t.toolHash} />
                     </div>
                   ))}

@@ -73,11 +73,16 @@ function assertSafeRegexSource(source: string, rawPattern: string): void {
       // Check if this closing group is immediately followed by a quantifier
       const next = source[i + 1];
       const isQuantified =
-        next === "+" || next === "*" || next === "?" || (next === "{" && /^\{\d+(?:,\d*)?\}/.test(source.slice(i + 1)));
+        next === "+" ||
+        next === "*" ||
+        next === "?" ||
+        (next === "{" && /^\{\d+(?:,\d*)?\}/.test(source.slice(i + 1)));
       const isRepeatable =
         next === "+" ||
         next === "*" ||
-        (next === "{" && /^\{\d+,(?:\d*)\}/.test(source.slice(i + 1)) && !/^\{\d+,[01]\}/.test(source.slice(i + 1)));
+        (next === "{" &&
+          /^\{\d+,(?:\d*)\}/.test(source.slice(i + 1)) &&
+          !/^\{\d+,[01]\}/.test(source.slice(i + 1)));
 
       if (isRepeatable && frame.hasQuantifier) {
         throw new PolicyRegexError("Nested quantifier detected (ReDoS risk)", rawPattern);
@@ -143,7 +148,11 @@ export function compileSafeRegex(rawPattern: string, defaultCaseInsensitive = fa
   }
 }
 
-export function safeRegexTest(rawPattern: string, value: string, defaultCaseInsensitive = false): boolean {
+export function safeRegexTest(
+  rawPattern: string,
+  value: string,
+  defaultCaseInsensitive = false,
+): boolean {
   if (value.length > MAX_REGEX_INPUT_LENGTH) {
     throw new PolicyRegexError(
       `Input length ${value.length} exceeds safe regex limit of ${MAX_REGEX_INPUT_LENGTH}`,

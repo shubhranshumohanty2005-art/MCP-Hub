@@ -344,7 +344,7 @@ export async function setupApiMocks(page: Page): Promise<void> {
       const items = MOCK_SERVERS.filter((s) => {
         if (status && s.status !== status) return false;
         if (riskTier && s.riskTier !== riskTier) return false;
-        if (capability && !s.capabilities.includes(capability as typeof s.capabilities[number])) {
+        if (capability && !s.capabilities.includes(capability as (typeof s.capabilities)[number])) {
           return false;
         }
         if (
@@ -416,7 +416,7 @@ export async function setupApiMocks(page: Page): Promise<void> {
       const severity = url.searchParams.get("severity");
       const items = MOCK_FINDINGS.filter((f) => {
         if (serverId && f.serverId !== serverId) return false;
-        if (owaspLlm && !f.owaspLlm.includes(owaspLlm as typeof f.owaspLlm[number])) return false;
+        if (owaspLlm && !f.owaspLlm.includes(owaspLlm as (typeof f.owaspLlm)[number])) return false;
         if (severity && f.severity !== severity) return false;
         return true;
       });

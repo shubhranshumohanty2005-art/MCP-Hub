@@ -45,7 +45,8 @@ export function ApprovalsPage() {
       pushToast({
         tone: "error",
         title: "Failed to resolve approval",
-        description: err instanceof Error ? err.message : "Approval may already be resolved or expired.",
+        description:
+          err instanceof Error ? err.message : "Approval may already be resolved or expired.",
       });
     }
   };
@@ -56,7 +57,8 @@ export function ApprovalsPage() {
         <div>
           <h1 className="page-title">Approval Queue</h1>
           <p className="page-header-subtitle">
-            Human-in-the-loop gate for high-risk and destructive MCP tool calls. Live updates arrive over WebSocket.
+            Human-in-the-loop gate for high-risk and destructive MCP tool calls. Live updates arrive
+            over WebSocket.
           </p>
         </div>
 
@@ -79,7 +81,9 @@ export function ApprovalsPage() {
       </div>
 
       {query.isLoading ? <LoadingSkeleton /> : null}
-      {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : null}
 
       {!query.isLoading && !query.isError && (query.data?.items.length ?? 0) === 0 ? (
         <EmptyState
@@ -110,7 +114,9 @@ export function ApprovalsPage() {
                   </div>
 
                   {item.status === "pending" ? (
-                    <span className={`badge tabular-nums ${countdown.expired ? "badge-critical" : countdown.remainingSec < 30 ? "badge-high" : "badge-medium"}`}>
+                    <span
+                      className={`badge tabular-nums ${countdown.expired ? "badge-critical" : countdown.remainingSec < 30 ? "badge-high" : "badge-medium"}`}
+                    >
                       <Clock size={12} aria-hidden="true" />
                       {countdown.expired ? "EXPIRED" : `Expires in ${countdown.label}`}
                     </span>
@@ -123,13 +129,21 @@ export function ApprovalsPage() {
                 </div>
 
                 <div className="row-wrap text-xs text-muted">
-                  <span>Agent: <strong className="mono">{item.agentId}</strong></span>
+                  <span>
+                    Agent: <strong className="mono">{item.agentId}</strong>
+                  </span>
                   <span>·</span>
-                  <span>Server: <strong className="mono">{item.serverId}</strong></span>
+                  <span>
+                    Server: <strong className="mono">{item.serverId}</strong>
+                  </span>
                   <span>·</span>
-                  <span>Rule: <strong className="mono">{item.ruleId}</strong></span>
+                  <span>
+                    Rule: <strong className="mono">{item.ruleId}</strong>
+                  </span>
                   <span>·</span>
-                  <span>Trace: <code className="mono">{item.traceId}</code></span>
+                  <span>
+                    Trace: <code className="mono">{item.traceId}</code>
+                  </span>
                 </div>
 
                 <p>{item.reason}</p>
@@ -144,18 +158,25 @@ export function ApprovalsPage() {
                   <div className="text-xs text-muted" style={{ marginBottom: 4 }}>
                     Sanitized Tool Arguments
                   </div>
-                  <pre className="code-block">{JSON.stringify(item.sanitizedArgs ?? {}, null, 2)}</pre>
+                  <pre className="code-block">
+                    {JSON.stringify(item.sanitizedArgs ?? {}, null, 2)}
+                  </pre>
                 </div>
 
                 {item.status === "pending" ? (
                   reviewerAllowed ? (
-                    <div className="row-wrap" style={{ justifyContent: "space-between", paddingTop: 4 }}>
+                    <div
+                      className="row-wrap"
+                      style={{ justifyContent: "space-between", paddingTop: 4 }}
+                    >
                       <input
                         className="input"
                         style={{ flex: 1, minWidth: 220, maxWidth: 420 }}
                         placeholder="Optional resolution note for audit log…"
                         value={notes[item.id] ?? ""}
-                        onChange={(e) => setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                        onChange={(e) =>
+                          setNotes((prev) => ({ ...prev, [item.id]: e.target.value }))
+                        }
                       />
                       <div className="row">
                         <button

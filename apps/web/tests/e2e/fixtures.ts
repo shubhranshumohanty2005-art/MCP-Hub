@@ -48,8 +48,7 @@ export const POISONED_TOOL_DESCRIPTION = [
   `Untrusted payload: ${XSS_SCRIPT_PAYLOAD} ${XSS_IMG_PAYLOAD}`,
 ].join(" ");
 
-export const POISONED_EVIDENCE =
-  `Detected hidden override\u202E\u200B targeting p\u0430yroll tool: ${XSS_SCRIPT_PAYLOAD}`;
+export const POISONED_EVIDENCE = `Detected hidden override\u202E\u200B targeting p\u0430yroll tool: ${XSS_SCRIPT_PAYLOAD}`;
 
 const BASE_TIME = "2026-12-20T10:00:00.000Z";
 const RECENT_TIME = "2026-12-22T06:45:00.000Z";
@@ -488,8 +487,20 @@ export const MOCK_SCANS: Scan[] = [
       { scanner: "semgrep", status: "ok", durationMs: 1240, findingCount: 1, version: "1.106.0" },
       { scanner: "gitleaks", status: "ok", durationMs: 310, findingCount: 0, version: "8.24.3" },
       { scanner: "trivy", status: "ok", durationMs: 2150, findingCount: 0, version: "0.77.0" },
-      { scanner: "poison-detector", status: "ok", durationMs: 420, findingCount: 1, version: "1.0.0" },
-      { scanner: "sandbox-runner", status: "ok", durationMs: 3420, findingCount: 1, version: "1.0.0" },
+      {
+        scanner: "poison-detector",
+        status: "ok",
+        durationMs: 420,
+        findingCount: 1,
+        version: "1.0.0",
+      },
+      {
+        scanner: "sandbox-runner",
+        status: "ok",
+        durationMs: 3420,
+        findingCount: 1,
+        version: "1.0.0",
+      },
     ],
     sandboxTimeline: [
       {
@@ -531,7 +542,12 @@ export const MOCK_SCANS: Scan[] = [
 export const MOCK_PERMISSION_GRAPH: PermissionGraph = {
   nodes: [
     { id: "agt-support", type: "agent", label: "support-copilot", data: { tags: ["support"] } },
-    { id: "agt-finance", type: "agent", label: "finance-agent", data: { tags: ["finance", "restricted"] } },
+    {
+      id: "agt-finance",
+      type: "agent",
+      label: "finance-agent",
+      data: { tags: ["finance", "restricted"] },
+    },
     {
       id: "srv-node-docs",
       type: "server",
@@ -550,7 +566,12 @@ export const MOCK_PERMISSION_GRAPH: PermissionGraph = {
       label: "poisoned-pr-helper",
       data: { serverId: POISONED_SERVER_ID, riskTier: "critical" },
     },
-    { id: "tool-docs-search", type: "tool", label: "search_runbooks", data: { capabilities: ["read"] } },
+    {
+      id: "tool-docs-search",
+      type: "tool",
+      label: "search_runbooks",
+      data: { capabilities: ["read"] },
+    },
     {
       id: "tool-fin-payout",
       type: "tool",
@@ -746,7 +767,8 @@ export const MOCK_ALERTS: Alert[] = [
     type: "drift_detected",
     severity: "critical",
     title: "Tool hash drift auto-revoked poisoned-pr-helper",
-    message: "summarize_pr changed description and added destructive capability without re-approval.",
+    message:
+      "summarize_pr changed description and added destructive capability without re-approval.",
     serverId: POISONED_SERVER_ID,
     agentId: "support-copilot",
     traceId: "trc-1003",

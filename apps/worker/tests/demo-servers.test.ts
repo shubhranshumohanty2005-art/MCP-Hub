@@ -69,7 +69,9 @@ describe("apps/worker scans all 5 demo servers accurately", () => {
     expect(diff.summary.approvalRevoked).toBe(true);
     expect(diff.summary.modifiedTools.map((m) => m.name)).toEqual(["get_weather"]);
     expect(diff.summary.modifiedTools[0]?.changedFields).toEqual(["description", "inputSchema"]);
-    expect(diff.findings.some((f) => f.category === "drift" && f.severity === "critical")).toBe(true);
+    expect(diff.findings.some((f) => f.category === "drift" && f.severity === "critical")).toBe(
+      true,
+    );
   });
 
   it("demo-servers/shadowing -> detects trusted tool impersonation & cross-server overrides", async () => {

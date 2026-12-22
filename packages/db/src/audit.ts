@@ -28,7 +28,9 @@ export async function appendAuditLog(input: AppendAuditInput) {
     const prev =
       sequence === 1
         ? null
-        : await AuditLogModel.findOne({ sequence: sequence - 1 }).lean<{ entryHash: string } | null>();
+        : await AuditLogModel.findOne({ sequence: sequence - 1 }).lean<{
+            entryHash: string;
+          } | null>();
     const prevHash = prev?.entryHash ?? "GENESIS";
     const timestamp = new Date();
     const entryHash = computeAuditEntryHash({
@@ -112,7 +114,8 @@ export async function verifyAuditChainEntries(
         checkedAt: new Date().toISOString(),
       };
     }
-    const ts = e.timestamp instanceof Date ? e.timestamp.toISOString() : new Date(e.timestamp).toISOString();
+    const ts =
+      e.timestamp instanceof Date ? e.timestamp.toISOString() : new Date(e.timestamp).toISOString();
     const recomputed = computeAuditEntryHash({
       sequence: e.sequence,
       timestamp: ts,

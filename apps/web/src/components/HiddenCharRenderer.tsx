@@ -13,8 +13,15 @@ export interface HiddenCharRendererProps {
  * Highlights invisible Unicode, bidi overrides, control characters, and homoglyphs
  * as explicit inline pill tokens (e.g. `[U+202E RLO]`).
  */
-export function HiddenCharRenderer({ text, className = "", showSummary = false }: HiddenCharRendererProps) {
-  const { segments, hiddenCount, homoglyphCount } = useMemo(() => scanUnicodeSegments(text), [text]);
+export function HiddenCharRenderer({
+  text,
+  className = "",
+  showSummary = false,
+}: HiddenCharRendererProps) {
+  const { segments, hiddenCount, homoglyphCount } = useMemo(
+    () => scanUnicodeSegments(text),
+    [text],
+  );
 
   return (
     <div className={className}>

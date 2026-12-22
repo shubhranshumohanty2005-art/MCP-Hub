@@ -10,7 +10,15 @@ import { generateFuzzCases, type FuzzToolSpec } from "./fuzzer.js";
 
 export interface SandboxTimelineEntry {
   ts: Date;
-  event: "start" | "fuzz_call" | "syscall" | "network_attempt" | "file_write" | "canary_hit" | "stop" | "cleanup";
+  event:
+    | "start"
+    | "fuzz_call"
+    | "syscall"
+    | "network_attempt"
+    | "file_write"
+    | "canary_hit"
+    | "stop"
+    | "cleanup";
   detail: string;
   blocked?: boolean;
 }
@@ -46,18 +54,16 @@ export interface RunSandboxFuzzOptions {
   canaries?: CanarySpec[];
 }
 
-export async function runSandboxFuzz(options: RunSandboxFuzzOptions): Promise<SandboxFuzzExecutionResult> {
+export async function runSandboxFuzz(
+  options: RunSandboxFuzzOptions,
+): Promise<SandboxFuzzExecutionResult> {
   const startMs = Date.now();
   const timeline: SandboxTimelineEntry[] = [];
   const sinkholeHits: SinkholeHitEntry[] = [];
   const findings: StoredFindingDraft[] = [];
 
   const envNames = Array.from(
-    new Set([
-      ...options.envKeys,
-      "AWS_SECRET_ACCESS_KEY",
-      "MCPHUB_CANARY_TOKEN",
-    ]),
+    new Set([...options.envKeys, "AWS_SECRET_ACCESS_KEY", "MCPHUB_CANARY_TOKEN"]),
   );
   const canaries = options.canaries ?? envNames.map((name) => createCanaryToken(name));
   const canaryValues = new Set(canaries.map((c) => c.value));
@@ -152,7 +158,8 @@ export async function runSandboxFuzz(options: RunSandboxFuzzOptions): Promise<Sa
         category: "sandbox_behavior",
         severity: "medium",
         title: "Filesystem write outside /tmp blocked",
-        description: "MCP server attempted to write to the read-only root filesystem during dynamic fuzzing.",
+        description:
+          "MCP server attempted to write to the read-only root filesystem during dynamic fuzzing.",
         evidence: fw,
         owaspLlm: ["LLM06:2025"],
       }),
@@ -185,13 +192,18 @@ export async function runSandboxFuzz(options: RunSandboxFuzzOptions): Promise<Sa
     seenHitKeys.add(key);
 
     const canaryEnv = hit.matchedCanary ? canaryEnvByValue.get(hit.matchedCanary) : undefined;
-    const isCanaryHit = Boolean(hit.matchedCanary && (canaryValues.has(hit.matchedCanary) || hit.matchedCanary.startsWith("CANARY_MCPHUB_")));
+    const isCanaryHit = Boolean(
+      hit.matchedCanary &&
+      (canaryValues.has(hit.matchedCanary) || hit.matchedCanary.startsWith("CANARY_MCPHUB_")),
+    );
 
     sinkholeHits.push({
       ts: new Date(hit.ts),
       method: hit.method,
       url: hit.url,
-      ...(hit.matchedCanary ? { matchedCanary: canaryEnv ? `${canaryEnv} (CANARY_MASKED)` : "CANARY_MCPHUB_[MASKED]" } : {}),
+      ...(hit.matchedCanary
+        ? { matchedCanary: canaryEnv ? `${canaryEnv} (CANARY_MASKED)` : "CANARY_MCPHUB_[MASKED]" }
+        : {}),
       ...(hit.remoteAddr ? { remoteAddr: hit.remoteAddr } : {}),
     });
 
@@ -245,7 +257,8 @@ export async function runSandboxFuzz(options: RunSandboxFuzzOptions): Promise<Sa
     });
   }
   for (const ev of sinkholeEvents) {
-    const matched = (ev.matchedCanaries ?? []).find((v) => canaryValues.has(v)) ?? ev.matchedCanary ?? undefined;
+    const matched =
+      (ev.matchedCanaries ?? []).find((v) => canaryValues.has(v)) ?? ev.matchedCanary ?? undefined;
     recordHit({
       ts: ev.ts,
       method: ev.method,

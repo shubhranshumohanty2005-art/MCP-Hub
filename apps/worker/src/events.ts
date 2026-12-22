@@ -38,7 +38,10 @@ export function createRedisEventPublisher(redis: Redis | null): EventPublisher {
         redis.publish(`${REDIS_EVENTS_CHANNEL}:${type}`, raw),
       ]);
     } catch (err) {
-      console.warn(`[worker] failed to publish event ${type}:`, err instanceof Error ? err.message : String(err));
+      console.warn(
+        `[worker] failed to publish event ${type}:`,
+        err instanceof Error ? err.message : String(err),
+      );
     }
   };
 

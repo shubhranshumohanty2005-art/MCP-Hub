@@ -1,12 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
-import {
-  AlertModel,
-  ApprovalModel,
-  FindingModel,
-  ServerModel,
-  ToolCallModel,
-} from "@mcphub/db";
+import { AlertModel, ApprovalModel, FindingModel, ServerModel, ToolCallModel } from "@mcphub/db";
 import type { AppDeps } from "../../types/context.js";
 import { asyncHandler } from "../../middleware/errorHandler.js";
 import { requireRole } from "../../middleware/rbac.js";

@@ -13,11 +13,13 @@ export function PolicySimulator() {
   const [toolName, setToolName] = useState("fetch_url");
   const [capabilities, setCapabilities] = useState<Capability[]>(["network"]);
   const [riskTier, setRiskTier] = useState<RiskTier>("low");
-  const [argsJson, setArgsJson] = useState("{\n  \"url\": \"https://example.com\"\n}");
+  const [argsJson, setArgsJson] = useState('{\n  "url": "https://example.com"\n}');
   const [error, setError] = useState<string | null>(null);
 
   const toggleCap = (cap: Capability) => {
-    setCapabilities((prev) => (prev.includes(cap) ? prev.filter((c) => c !== cap) : [...prev, cap]));
+    setCapabilities((prev) =>
+      prev.includes(cap) ? prev.filter((c) => c !== cap) : [...prev, cap],
+    );
   };
 
   const handleSimulate = async (e: FormEvent) => {
@@ -40,7 +42,10 @@ export function PolicySimulator() {
     try {
       await testMutation.mutateAsync({
         agentName: agentName.trim(),
-        agentTags: agentTags.split(",").map((t) => t.trim()).filter(Boolean),
+        agentTags: agentTags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
         serverSlug: serverSlug.trim(),
         toolName: toolName.trim(),
         capabilities,
@@ -61,7 +66,8 @@ export function PolicySimulator() {
       <div>
         <h2 className="section-title">Live Policy Simulator</h2>
         <p className="text-xs text-muted">
-          Dry-run a tool call against active policies via <code className="mono">POST /api/v1/policies/test</code>.
+          Dry-run a tool call against active policies via{" "}
+          <code className="mono">POST /api/v1/policies/test</code>.
         </p>
       </div>
 
@@ -75,23 +81,54 @@ export function PolicySimulator() {
 
         <div className="grid-2">
           <div className="field">
-            <label className="field-label" htmlFor="sim-agent">Agent Name</label>
-            <input id="sim-agent" className="input mono" value={agentName} onChange={(e) => setAgentName(e.target.value)} required />
+            <label className="field-label" htmlFor="sim-agent">
+              Agent Name
+            </label>
+            <input
+              id="sim-agent"
+              className="input mono"
+              value={agentName}
+              onChange={(e) => setAgentName(e.target.value)}
+              required
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="sim-tags">Agent Tags</label>
-            <input id="sim-tags" className="input mono" value={agentTags} onChange={(e) => setAgentTags(e.target.value)} />
+            <label className="field-label" htmlFor="sim-tags">
+              Agent Tags
+            </label>
+            <input
+              id="sim-tags"
+              className="input mono"
+              value={agentTags}
+              onChange={(e) => setAgentTags(e.target.value)}
+            />
           </div>
         </div>
 
         <div className="grid-2">
           <div className="field">
-            <label className="field-label" htmlFor="sim-server">Server Slug</label>
-            <input id="sim-server" className="input mono" value={serverSlug} onChange={(e) => setServerSlug(e.target.value)} required />
+            <label className="field-label" htmlFor="sim-server">
+              Server Slug
+            </label>
+            <input
+              id="sim-server"
+              className="input mono"
+              value={serverSlug}
+              onChange={(e) => setServerSlug(e.target.value)}
+              required
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="sim-tool">Tool Name</label>
-            <input id="sim-tool" className="input mono" value={toolName} onChange={(e) => setToolName(e.target.value)} required />
+            <label className="field-label" htmlFor="sim-tool">
+              Tool Name
+            </label>
+            <input
+              id="sim-tool"
+              className="input mono"
+              value={toolName}
+              onChange={(e) => setToolName(e.target.value)}
+              required
+            />
           </div>
         </div>
 
@@ -112,8 +149,15 @@ export function PolicySimulator() {
             </div>
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="sim-risk">Risk Tier</label>
-            <select id="sim-risk" className="select" value={riskTier} onChange={(e) => setRiskTier(e.target.value as RiskTier)}>
+            <label className="field-label" htmlFor="sim-risk">
+              Risk Tier
+            </label>
+            <select
+              id="sim-risk"
+              className="select"
+              value={riskTier}
+              onChange={(e) => setRiskTier(e.target.value as RiskTier)}
+            >
               {RISK_TIERS.map((r) => (
                 <option key={r} value={r}>
                   {r.toUpperCase()}
@@ -124,7 +168,9 @@ export function PolicySimulator() {
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="sim-args">Arguments JSON</label>
+          <label className="field-label" htmlFor="sim-args">
+            Arguments JSON
+          </label>
           <textarea
             id="sim-args"
             className="textarea mono"

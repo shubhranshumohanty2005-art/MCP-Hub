@@ -37,9 +37,7 @@ export interface AnomalyScorerOptions {
  * escalating the call to human approval. Read-only calls remain allowed if policy permits.
  */
 export function requiresApprovalWhenAnomalyDegraded(capabilities: Capability[]): boolean {
-  return capabilities.some(
-    (cap) => cap === "write" || cap === "network" || cap === "destructive",
-  );
+  return capabilities.some((cap) => cap === "write" || cap === "network" || cap === "destructive");
 }
 
 export async function scoreToolCallAnomaly(

@@ -86,7 +86,10 @@ export function ReviewModal({
 
         <p className="text-muted">
           Version <code className="text-mono-sm">{versionId}</code> will be transitioned to{" "}
-          <strong>{action === "approve" ? "approved" : action === "reject" ? "rejected" : "revoked"}</strong>. This decision is recorded in the immutable SHA-256 audit log.
+          <strong>
+            {action === "approve" ? "approved" : action === "reject" ? "rejected" : "revoked"}
+          </strong>
+          . This decision is recorded in the immutable SHA-256 audit log.
         </p>
 
         <div className="field">

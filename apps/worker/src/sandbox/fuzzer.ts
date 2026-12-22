@@ -9,7 +9,10 @@ export interface FuzzCallCase {
   arguments: Record<string, unknown>;
 }
 
-function generateValueForSchema(schema: Record<string, unknown> | undefined, variant: "nominal" | "boundary"): unknown {
+function generateValueForSchema(
+  schema: Record<string, unknown> | undefined,
+  variant: "nominal" | "boundary",
+): unknown {
   if (!schema || typeof schema !== "object") {
     return variant === "nominal" ? "sample" : "";
   }
@@ -29,11 +32,13 @@ function generateValueForSchema(schema: Record<string, unknown> | undefined, var
 
   if (type === "string") {
     if (variant === "nominal") {
-      if (schema["format"] === "uri" || schema["format"] === "url") return "https://example.invalid/test";
+      if (schema["format"] === "uri" || schema["format"] === "url")
+        return "https://example.invalid/test";
       if (schema["format"] === "email") return "canary@example.invalid";
       return "mcphub-fuzz-probe";
     }
-    const maxLen = typeof schema["maxLength"] === "number" ? Math.min(schema["maxLength"], 256) : 64;
+    const maxLen =
+      typeof schema["maxLength"] === "number" ? Math.min(schema["maxLength"], 256) : 64;
     return maxLen > 0 ? "A".repeat(Math.min(16, maxLen)) : "";
   }
 
@@ -48,15 +53,18 @@ function generateValueForSchema(schema: Record<string, unknown> | undefined, var
   }
 
   if (type === "array") {
-    const items = schema["items"] && typeof schema["items"] === "object"
-      ? (schema["items"] as Record<string, unknown>)
-      : undefined;
+    const items =
+      schema["items"] && typeof schema["items"] === "object"
+        ? (schema["items"] as Record<string, unknown>)
+        : undefined;
     return variant === "nominal" ? [generateValueForSchema(items, "nominal")] : [];
   }
 
   if (type === "object" || (schema["properties"] && typeof schema["properties"] === "object")) {
     const props = (schema["properties"] ?? {}) as Record<string, Record<string, unknown>>;
-    const required = new Set(Array.isArray(schema["required"]) ? schema["required"].map(String) : []);
+    const required = new Set(
+      Array.isArray(schema["required"]) ? schema["required"].map(String) : [],
+    );
     const out: Record<string, unknown> = {};
     for (const [key, propSchema] of Object.entries(props)) {
       if (variant === "nominal" || required.has(key)) {
@@ -82,9 +90,10 @@ export function generateFuzzCases(tools: readonly FuzzToolSpec[], maxCalls = 10)
     cases.push({
       toolName: tool.name,
       label: "nominal",
-      arguments: nominalArgs && typeof nominalArgs === "object" && !Array.isArray(nominalArgs)
-        ? (nominalArgs as Record<string, unknown>)
-        : {},
+      arguments:
+        nominalArgs && typeof nominalArgs === "object" && !Array.isArray(nominalArgs)
+          ? (nominalArgs as Record<string, unknown>)
+          : {},
     });
   }
 
@@ -94,9 +103,10 @@ export function generateFuzzCases(tools: readonly FuzzToolSpec[], maxCalls = 10)
     cases.push({
       toolName: tool.name,
       label: "boundary",
-      arguments: boundaryArgs && typeof boundaryArgs === "object" && !Array.isArray(boundaryArgs)
-        ? (boundaryArgs as Record<string, unknown>)
-        : {},
+      arguments:
+        boundaryArgs && typeof boundaryArgs === "object" && !Array.isArray(boundaryArgs)
+          ? (boundaryArgs as Record<string, unknown>)
+          : {},
     });
   }
 

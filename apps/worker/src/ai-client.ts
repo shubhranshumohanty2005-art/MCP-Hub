@@ -92,7 +92,10 @@ export class WorkerAiClient {
         return {
           degraded: true,
           data: null,
-          warningFinding: buildUnavailableWarning(endpoint, `HTTP ${res.status} ${text.slice(0, 120)}`),
+          warningFinding: buildUnavailableWarning(
+            endpoint,
+            `HTTP ${res.status} ${text.slice(0, 120)}`,
+          ),
         };
       }
       const data = (await res.json()) as T;
@@ -101,25 +104,28 @@ export class WorkerAiClient {
       return {
         degraded: true,
         data: null,
-        warningFinding: buildUnavailableWarning(endpoint, err instanceof Error ? err.message : String(err)),
+        warningFinding: buildUnavailableWarning(
+          endpoint,
+          err instanceof Error ? err.message : String(err),
+        ),
       };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  public async classifyDescriptions(items: ClassifyItemInput[]): Promise<
-    AiClientResult<{ modelUsed: string; results: ClassifyItemResult[] }>
-  > {
+  public async classifyDescriptions(
+    items: ClassifyItemInput[],
+  ): Promise<AiClientResult<{ modelUsed: string; results: ClassifyItemResult[] }>> {
     if (items.length === 0) {
       return { degraded: false, data: { modelUsed: "none", results: [] } };
     }
     return this.postJson("/classify-description", { items: items.slice(0, 64) });
   }
 
-  public async tagCapabilities(tools: TagCapabilityToolInput[]): Promise<
-    AiClientResult<{ results: TagCapabilityResult[] }>
-  > {
+  public async tagCapabilities(
+    tools: TagCapabilityToolInput[],
+  ): Promise<AiClientResult<{ results: TagCapabilityResult[] }>> {
     if (tools.length === 0) {
       return { degraded: false, data: { results: [] } };
     }
@@ -138,7 +144,10 @@ export class WorkerAiClient {
     }>
   > {
     if (items.length === 0) {
-      return { degraded: false, data: { model: "none", dimension: 0, upsertedCount: 0, vectors: [] } };
+      return {
+        degraded: false,
+        data: { model: "none", dimension: 0, upsertedCount: 0, vectors: [] },
+      };
     }
     return this.postJson("/embed", {
       collection: options?.collection ?? "mcp_servers",
