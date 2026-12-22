@@ -1,0 +1,115 @@
+/* MCP Hub Design System Tokens — strictly aligned with docs/DESIGN_SYSTEM.md */
+
+:root,
+[data-theme="dark"] {
+  --bg-canvas: #0A0C10;
+  --bg-surface: #11151C;
+  --bg-raised: #171C26;
+  --bg-overlay: rgba(6, 8, 12, 0.72);
+  --border-default: #252C39;
+  --border-strong: #343D4F;
+  --text-primary: #E6EAF2;
+  --text-muted: #8A94A7;
+  --text-inverse: #0A0C10;
+  --color-accent: #6D8CFF;
+  --color-accent-hover: #839EFF;
+  --color-accent-tint: rgba(109, 140, 255, 0.14);
+  --color-accent-border: rgba(109, 140, 255, 0.38);
+
+  --risk-safe: #34D399;
+  --risk-safe-bg: rgba(52, 211, 153, 0.12);
+  --risk-safe-border: rgba(52, 211, 153, 0.32);
+
+  --risk-low: #60A5FA;
+  --risk-low-bg: rgba(96, 165, 250, 0.12);
+  --risk-low-border: rgba(96, 165, 250, 0.32);
+
+  --risk-medium: #FBBF24;
+  --risk-medium-bg: rgba(251, 191, 36, 0.12);
+  --risk-medium-border: rgba(251, 191, 36, 0.32);
+
+  --risk-high: #FB7A3C;
+  --risk-high-bg: rgba(251, 122, 60, 0.12);
+  --risk-high-border: rgba(251, 122, 60, 0.32);
+
+  --risk-critical: #F43F5E;
+  --risk-critical-bg: rgba(244, 63, 94, 0.12);
+  --risk-critical-border: rgba(244, 63, 94, 0.32);
+
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --skeleton-base: #171C26;
+  --skeleton-shimmer: #1F2633;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #F6F8FB;
+  --bg-surface: #FFFFFF;
+  --bg-raised: #EEF2F7;
+  --bg-overlay: rgba(17, 24, 39, 0.48);
+  --border-default: #D5DCE6;
+  --border-strong: #B5C0D1;
+  --text-primary: #111827;
+  --text-muted: #4B5563;
+  --text-inverse: #FFFFFF;
+  --color-accent: #3B5BDB;
+  --color-accent-hover: #2F4BC4;
+  --color-accent-tint: rgba(59, 91, 219, 0.10);
+  --color-accent-border: rgba(59, 91, 219, 0.32);
+
+  --risk-safe: #047857;
+  --risk-safe-bg: rgba(4, 120, 87, 0.10);
+  --risk-safe-border: rgba(4, 120, 87, 0.30);
+
+  --risk-low: #1D4ED8;
+  --risk-low-bg: rgba(29, 78, 216, 0.10);
+  --risk-low-border: rgba(29, 78, 216, 0.30);
+
+  --risk-medium: #B45309;
+  --risk-medium-bg: rgba(180, 83, 9, 0.10);
+  --risk-medium-border: rgba(180, 83, 9, 0.30);
+
+  --risk-high: #C2410C;
+  --risk-high-bg: rgba(194, 65, 12, 0.10);
+  --risk-high-border: rgba(194, 65, 12, 0.30);
+
+  --risk-critical: #BE123C;
+  --risk-critical-bg: rgba(190, 18, 60, 0.10);
+  --risk-critical-border: rgba(190, 18, 60, 0.30);
+
+  --shadow-overlay: 0 8px 24px rgba(17, 24, 39, 0.16);
+  --skeleton-base: #E5EBF3;
+  --skeleton-shimmer: #EEF2F7;
+  color-scheme: light;
+}
+
+:root {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Strict 4px spacing scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-full: 9999px;
+
+  /* Shell dimensions */
+  --sidebar-expanded: 240px;
+  --sidebar-collapsed: 56px;
+  --topbar-height: 52px;
+
+  /* Transitions */
+  --transition-fast: 120ms ease-out;
+  --transition-base: 160ms ease-out;
+}
