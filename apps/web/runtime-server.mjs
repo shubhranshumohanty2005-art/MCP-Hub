@@ -8,7 +8,7 @@
  *
  * Usage: node apps/web/runtime-server.mjs   (WEB_PORT / WEB_HOST env)
  */
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,10 +88,21 @@ const server = createServer((req, res) => {
     return;
   }
 
-  if (pathname !== "/" && existsSync(resolved) && statSync(resolved).isFile()) {
-    const body = readFileSync(resolved);
-    send(res, 200, MIME[path.extname(resolved).toLowerCase()] ?? "application/octet-stream", body);
-    return;
+  if (pathname !== "/") {
+    // Open once and fstat/read through the same descriptor (no TOCTOU race).
+    let fd;
+    try {
+      fd = openSync(resolved, "r");
+      if (fstatSync(fd).isFile()) {
+        const body = readFileSync(fd);
+        send(res, 200, MIME[path.extname(resolved).toLowerCase()] ?? "application/octet-stream", body);
+        return;
+      }
+    } catch {
+      // Not a readable file: fall through to the SPA fallback.
+    } finally {
+      if (fd !== undefined) closeSync(fd);
+    }
   }
 
   // SPA fallback with runtime config injected.

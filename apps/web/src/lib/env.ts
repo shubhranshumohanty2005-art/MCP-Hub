@@ -22,6 +22,12 @@ function runtimeConfig(): RuntimeConfig {
 
 const runtime = runtimeConfig();
 
+function stripTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end--;
+  return value.slice(0, end);
+}
+
 function pick(runtimeValue: string | undefined, buildValue: string | undefined, fallback: string): string {
   if (runtimeValue !== undefined && runtimeValue !== "") return runtimeValue;
   if (buildValue !== undefined && buildValue !== "") return buildValue;
@@ -31,7 +37,9 @@ function pick(runtimeValue: string | undefined, buildValue: string | undefined, 
 export const env = {
   // Runtime config (injected by runtime-server.mjs) wins over Vite build-time
   // values, so the published GHCR image can be configured without rebuilding.
-  apiBaseUrl: pick(runtime.apiBaseUrl, import.meta.env.VITE_API_BASE_URL, "http://localhost:4000/api/v1").replace(/\/+$/, ""),
+  apiBaseUrl: stripTrailingSlashes(
+    pick(runtime.apiBaseUrl, import.meta.env.VITE_API_BASE_URL, "http://localhost:4000/api/v1"),
+  ),
   wsUrl: pick(runtime.wsUrl, import.meta.env.VITE_WS_URL, "ws://localhost:4000/ws"),
   proxyUrl: pick(runtime.proxyUrl, import.meta.env.VITE_PROXY_URL, "http://localhost:4100/mcp"),
   firebase: {
