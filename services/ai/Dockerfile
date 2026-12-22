@@ -40,6 +40,9 @@ USER root
 COPY --chown=mcphub:mcphub app ./app
 COPY --chown=mcphub:mcphub training ./training
 COPY --chown=mcphub:mcphub tests ./tests
+# Nothing at runtime needs the packaging toolchain, and pip's vendored certifi
+# carries CVE-2026-144304 with no fixed pip release available yet.
+RUN python -m pip uninstall -y pip setuptools wheel
 USER 10001:10001
 
 EXPOSE 8000
