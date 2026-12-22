@@ -16,7 +16,7 @@
     "@mcphub/sandbox-runner": "workspace:*",
     "@mcphub/shared": "workspace:*",
     "bullmq": "^6.9.0",
-    "express": "^4.21.2",
+    "express": "^5.3.0",
     "ioredis": "^5.4.2",
     "prom-client": "^15.1.3"
   },
