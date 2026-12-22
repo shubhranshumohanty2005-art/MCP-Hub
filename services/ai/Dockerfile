@@ -17,10 +17,18 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && rm -f /tmp/requirements-ml-no-torch.txt \
     && python -c "import torch; print('torch:', torch.__version__, 'cuda:', torch.version.cuda); assert torch.version.cuda is None, 'Expected CPU-only torch wheel'"
 
-# Create non-root user and pre-download sentence-transformers/all-MiniLM-L6-v2 into HF_HOME
-# so /embed, /search, and /ready work immediately on boot with zero runtime downloads.
+# Download and SHA-256-verify the pinned DistilBERT poisoning classifier from GitHub Releases.
+# Fails the build loudly if the asset is missing or its checksum does not match.
+ARG MODEL_ASSET_URL=https://github.com/shubhranshumohanty2005-art/MCP-Hub/releases/download/model-v1.0.0/mcp-poison-classifier-v1.0.0.tar.gz
+ARG MODEL_ASSET_SHA256=2c808ef47d313cc8ebe7d7279ae8f0e03b3f470af1f0ab74e91357aeb43c9780
+ENV CLASSIFIER_MODEL_PATH=/models/mcp-poison-classifier
+
 RUN useradd -m -u 10001 mcphub \
     && mkdir -p /opt/hf-cache /models \
+    && MODEL_ASSET_URL="${MODEL_ASSET_URL}" MODEL_ASSET_SHA256="${MODEL_ASSET_SHA256}" python -c "import hashlib, os, tarfile, urllib.request; url=os.environ['MODEL_ASSET_URL']; want=os.environ['MODEL_ASSET_SHA256'].lower(); dst='/tmp/model.tar.gz'; print('Downloading', url); urllib.request.urlretrieve(url, dst); h=hashlib.sha256(); f=open(dst,'rb'); [h.update(c) for c in iter(lambda: f.read(1048576), b'')]; f.close(); got=h.hexdigest().lower(); print('SHA-256:', got); assert got==want, f'Checksum mismatch: expected {want}, got {got}'; tarfile.open(dst,'r:gz').extractall('/models', filter='data'); os.remove(dst)" \
+    && test -f /models/mcp-poison-classifier/model.safetensors \
+    && test -f /models/mcp-poison-classifier/config.json \
+    && chmod 644 /models/mcp-poison-classifier/* \
     && chown -R mcphub:mcphub /opt/hf-cache /models /app
 
 USER 10001:10001

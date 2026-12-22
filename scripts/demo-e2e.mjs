@@ -79,7 +79,7 @@ async function main() {
         authProviders: ["system_demo"],
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 
   // 3. Register poisoned-description server & run REAL static scan pipeline
@@ -120,7 +120,7 @@ async function main() {
         lastScannedAt: new Date(),
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 
   const poisonedVersion = await db.ServerVersionModel.findOneAndUpdate(
@@ -136,7 +136,7 @@ async function main() {
         createdBy: owner._id,
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
   await db.ServerModel.updateOne({ _id: poisonedServer._id }, { $set: { currentVersionId: poisonedVersion._id } });
 
@@ -201,7 +201,7 @@ async function main() {
         ],
       },
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: "after" },
   );
 
   // 5. Proxy security tests (REAL HTTP calls to :4100/mcp)

@@ -128,6 +128,17 @@ if errorlevel 1 (
 )
 
 REM ---------------------------------------------------------------------------
+REM 5b. Download and SHA-256-verify pinned DistilBERT classifier model
+REM ---------------------------------------------------------------------------
+echo [MCP Hub] Verifying DistilBERT model asset ^(model-v1.0.0^)...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\fetch-model.ps1" -TargetDir "%~dp0services\ai\models\mcp-poison-classifier"
+if errorlevel 1 (
+  echo [MCP Hub] ERROR: DistilBERT model asset download or SHA-256 verification failed. Aborting.
+  popd >nul
+  exit /b 1
+)
+
+REM ---------------------------------------------------------------------------
 REM 6. Build and start stack
 REM ---------------------------------------------------------------------------
 echo [MCP Hub] Starting Docker Compose stack ^(build + detached^)...

@@ -36,9 +36,49 @@ const NAV_LINKS = [
   { href: "#problem", label: "Problem" },
   { href: "#features", label: "Features" },
   { href: "#screenshots", label: "Screenshots" },
+  { href: "#results", label: "Results" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#architecture", label: "Architecture" },
   { href: "#faq", label: "FAQ" },
+];
+
+const ML_BENCHMARKS = [
+  {
+    model: "regex_heuristic",
+    note: "Pattern rules only",
+    precision: "1.0000",
+    recall: "0.5690",
+    f1: "0.7253",
+    fpr: "0.0000",
+    cm: "TP 33 · FP 0 · TN 105 · FN 25",
+  },
+  {
+    model: "tfidf_logreg",
+    note: "TF-IDF + Logistic Regression",
+    precision: "0.9636",
+    recall: "0.9138",
+    f1: "0.9381",
+    fpr: "0.0190",
+    cm: "TP 53 · FP 2 · TN 103 · FN 5",
+  },
+  {
+    model: "distilbert",
+    note: "Fine-tuned on RTX 3050 GPU (4 epochs, fp16)",
+    precision: "0.9649",
+    recall: "0.9483",
+    f1: "0.9565",
+    fpr: "0.0190",
+    cm: "TP 55 · FP 2 · TN 103 · FN 3",
+  },
+  {
+    model: "deployed_baseline_hybrid",
+    note: "TF-IDF + LogReg blended with Unicode/bidi detectors",
+    precision: "1.0000",
+    recall: "0.9655",
+    f1: "0.9825",
+    fpr: "0.0000",
+    cm: "TP 56 · FP 0 · TN 105 · FN 2",
+  },
 ];
 
 const CONSOLE_SCREENSHOTS = [
@@ -580,6 +620,95 @@ export function LandingPage() {
                   </figcaption>
                 </figure>
               ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Measured Results */}
+        <section id="results" className="landing-section landing-section-surface" aria-labelledby="results-heading">
+          <div className="landing-container">
+            <div className="landing-section-head">
+              <span className="landing-eyebrow">Measured Benchmarks · Zero Invented Metrics</span>
+              <h2 id="results-heading" className="landing-h2">
+                Evaluated on untouched test servers and live local containers.
+              </h2>
+              <p className="landing-lead">
+                Classifier metrics are measured on <code className="mono">n = 163</code> untouched
+                test tool descriptions (<code className="mono">58</code> poisoned,{" "}
+                <code className="mono">105</code> benign) across{" "}
+                <code className="mono">19</code> disjoint unseen source servers (split from{" "}
+                <code className="mono">711</code> deduplicated samples /{" "}
+                <code className="mono">83</code> servers, threshold{" "}
+                <code className="mono">0.50</code>).
+              </p>
+            </div>
+
+            <div className="landing-results-table-wrap">
+              <table className="landing-results-table">
+                <caption className="sr-only">
+                  Tool-description poisoning classifier evaluation on untouched test split (n=163, 19 disjoint servers)
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Model (n=163)</th>
+                    <th scope="col">Precision</th>
+                    <th scope="col">Recall</th>
+                    <th scope="col">F1</th>
+                    <th scope="col">FPR</th>
+                    <th scope="col">Confusion matrix</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ML_BENCHMARKS.map((row) => (
+                    <tr key={row.model}>
+                      <td>
+                        <div className="landing-model-name">{row.model}</div>
+                        <div className="landing-model-note">{row.note}</div>
+                      </td>
+                      <td className="mono">{row.precision}</td>
+                      <td className="mono">{row.recall}</td>
+                      <td className="mono">{row.f1}</td>
+                      <td className="mono">{row.fpr}</td>
+                      <td className="mono landing-cm-cell">{row.cm}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="landing-results-footnote">
+              Honest note: on this <code className="mono">n = 163</code> curated/synthetic test
+              set, raw fine-tuned <code className="mono">distilbert</code> outperforms standalone{" "}
+              <code className="mono">tfidf_logreg</code> (+0.0184 F1) and{" "}
+              <code className="mono">regex_heuristic</code> (+0.2312 F1), while{" "}
+              <code className="mono">deployed_baseline_hybrid</code> scores higher because explicit
+              Unicode/bidi detectors have zero false positives on known attack markers. At runtime,{" "}
+              <code className="mono">services/ai</code> blends DistilBERT with those deterministic
+              detectors. Test set size is still modest; expect lower precision on novel real-world
+              phrasing.
+            </p>
+
+            <div className="landing-stat-grid">
+              <div className="landing-stat-card">
+                <span className="landing-stat-label">Proxy k6 Load Test</span>
+                <span className="landing-stat-val">232.08 req/s</span>
+                <span className="landing-stat-meta">5,824 reqs · 25 VUs · p(95) 51.04 ms · 0.00% failed</span>
+              </div>
+              <div className="landing-stat-card">
+                <span className="landing-stat-label">Pinned Worker Scanners</span>
+                <span className="landing-stat-val">48 / 48 ok</span>
+                <span className="landing-stat-meta">8 scanners × 6 demo targets · 0 skipped · 0 error</span>
+              </div>
+              <div className="landing-stat-card">
+                <span className="landing-stat-label">OSV Lockfile Scan</span>
+                <span className="landing-stat-val">0 advisories</span>
+                <span className="landing-stat-meta">720 packages · osv-scanner v2.8.1 · 0 ignores</span>
+              </div>
+              <div className="landing-stat-card">
+                <span className="landing-stat-label">Vector Search</span>
+                <span className="landing-stat-val">384-dim Qdrant</span>
+                <span className="landing-stat-meta">all-MiniLM-L6-v2 cached locally · CPU runtime</span>
+              </div>
             </div>
           </div>
         </section>
