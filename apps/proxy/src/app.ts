@@ -6,8 +6,9 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import { authenticateAgentRequest, type AuthenticatedAgent } from "./auth/index.js";
+import { AGENT_API_KEY_PREFIX, authenticateAgentRequest, extractRawApiKey, type AuthenticatedAgent } from "./auth/index.js";
 import type { ProxyConfig } from "./config.js";
+import { checkRateLimit, type RateLimitRedis } from "./ratelimit/index.js";
 import { createProxyMetrics, type ProxyMetrics } from "./metrics/index.js";
 import { redactSecrets } from "./redaction/index.js";
 import type { ProxyGateway } from "./mcp/gateway.js";
@@ -19,6 +20,8 @@ export interface ProxyAppOptions {
   gateway?: ProxyGateway;
   metrics?: ProxyMetrics;
   checks?: () => Promise<Record<string, string>>;
+  /** Redis-backed limiter for per-IP, per-key, and failed-auth HTTP limits. */
+  rateLimitRedis?: RateLimitRedis;
 }
 
 interface AuthenticatedRequest extends Request {
@@ -33,6 +36,52 @@ function sendError(res: Response, status: number, code: string, message: string)
       requestId: randomUUID(),
     },
   });
+}
+
+function clientIp(req: Request): string {
+  return req.ip || req.socket.remoteAddress || "unknown";
+}
+
+/**
+ * Extracts only the short searchable key prefix (`mcphub_ak_<prefix>_<secret>`)
+ * so failed-authentication counters never contain the secret portion.
+ */
+function presentedKeyPrefix(req: Request): string {
+  const raw = extractRawApiKey(req.headers);
+  if (!raw || !raw.startsWith(AGENT_API_KEY_PREFIX)) return "unknown";
+  const rest = raw.slice(AGENT_API_KEY_PREFIX.length);
+  const idx = rest.indexOf("_");
+  const prefix = idx > 0 ? rest.slice(0, idx) : "unknown";
+  return /^[A-Za-z0-9]+$/.test(prefix) ? prefix : "unknown";
+}
+
+/**
+ * Increments a fixed-window Redis counter and writes a 429 (or 503 on backend
+ * failure, failing closed) response when the limit is exceeded.
+ * Returns true when the request may continue.
+ */
+async function enforceRateLimit(
+  res: Response,
+  redis: RateLimitRedis,
+  scope: string,
+  identity: string,
+  limitPerMin: number,
+  label: string,
+): Promise<boolean> {
+  const rate = await checkRateLimit(redis, scope, identity, limitPerMin);
+  if (rate.allowed) return true;
+  if (rate.error) {
+    sendError(res, 503, "RATE_LIMIT_BACKEND_ERROR", rate.error);
+    return false;
+  }
+  res.setHeader("Retry-After", String(rate.resetInSeconds));
+  sendError(
+    res,
+    429,
+    "RATE_LIMITED",
+    `Rate limit exceeded for ${label} (${rate.count}/${rate.limit} per minute). Retry in ${rate.resetInSeconds}s.`,
+  );
+  return false;
 }
 
 function createScopedMcpServer(gateway: ProxyGateway, agent: AuthenticatedAgent): Server {
@@ -110,6 +159,26 @@ export function createProxyAppWithDeps(options: ProxyAppOptions): express.Expres
     res.end(await metrics.registry.metrics());
   });
 
+  // Redis-backed HTTP rate limits for /mcp: per-IP on every request (including
+  // unauthenticated ones) before any authentication work is done.
+  app.use("/mcp", async (req: Request, res: Response, next: NextFunction) => {
+    const limiter = options.rateLimitRedis;
+    if (!limiter) {
+      next();
+      return;
+    }
+    const ip = clientIp(req);
+    const allowed = await enforceRateLimit(
+      res,
+      limiter,
+      "ip",
+      ip,
+      options.config.ipRateLimitPerMin,
+      `IP ${ip}`,
+    );
+    if (allowed) next();
+  });
+
   // Agent authentication middleware for all /mcp endpoints (strictly fail-closed).
   app.use("/mcp", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!options.store || !options.gateway) {
@@ -117,15 +186,53 @@ export function createProxyAppWithDeps(options: ProxyAppOptions): express.Expres
       return;
     }
 
+    const limiter = options.rateLimitRedis;
+    const ip = clientIp(req);
+
     const auth = await authenticateAgentRequest(
       req.headers,
       options.store,
       options.config.agentKeyPepper,
     );
     if (!auth.ok) {
+      if (limiter) {
+        const failureLimit = options.config.authFailureRateLimitPerMin;
+        const prefix = presentedKeyPrefix(req);
+        const ipAllowed = await enforceRateLimit(
+          res,
+          limiter,
+          "authfail:ip",
+          ip,
+          failureLimit,
+          `failed authentication from IP ${ip}`,
+        );
+        if (!ipAllowed) return;
+        const keyAllowed = await enforceRateLimit(
+          res,
+          limiter,
+          "authfail:key",
+          prefix,
+          failureLimit,
+          `failed authentication for key prefix ${prefix}`,
+        );
+        if (!keyAllowed) return;
+      }
       sendError(res, auth.httpStatus, auth.code, auth.message);
       return;
     }
+
+    if (limiter) {
+      const keyAllowed = await enforceRateLimit(
+        res,
+        limiter,
+        "key",
+        auth.agent.keyId,
+        auth.agent.rateLimitPerMin,
+        `API key ${auth.agent.keyPrefix}`,
+      );
+      if (!keyAllowed) return;
+    }
+
     req.agent = auth.agent;
     next();
   });

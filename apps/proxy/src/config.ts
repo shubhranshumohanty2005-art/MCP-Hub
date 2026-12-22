@@ -15,6 +15,8 @@ export interface ProxyConfig {
   sandboxDefaultImage?: string;
   sandboxNetworkName: string;
   sinkholeUrl?: string;
+  ipRateLimitPerMin: number;
+  authFailureRateLimitPerMin: number;
 }
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
@@ -49,5 +51,7 @@ export function loadProxyConfig(env: NodeJS.ProcessEnv = process.env): ProxyConf
     sandboxDefaultImage: env.SANDBOX_DEFAULT_IMAGE || undefined,
     sandboxNetworkName: env.SANDBOX_NETWORK_NAME || "mcphub-sandbox-net",
     sinkholeUrl: env.SINKHOLE_URL || undefined,
+    ipRateLimitPerMin: parsePositiveInt(env.PROXY_IP_RATE_LIMIT_PER_MIN, 120),
+    authFailureRateLimitPerMin: parsePositiveInt(env.PROXY_AUTH_FAILURE_LIMIT_PER_MIN, 10),
   };
 }
