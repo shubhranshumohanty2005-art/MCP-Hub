@@ -1,0 +1,128 @@
+rules:
+  - id: mcphub-js-shell-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Shell command execution detected via child_process. Unsanitized MCP arguments can cause RCE."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM06:2025", "LLM05:2025"]
+      cwe: "CWE-78"
+    pattern-either:
+      - pattern: child_process.exec(...)
+      - pattern: child_process.execSync(...)
+      - pattern: exec(...)
+      - pattern: execSync(...)
+      - pattern: spawn(..., { shell: true, ... })
+      - pattern: spawnSync(..., { shell: true, ... })
+
+  - id: mcphub-py-shell-exec
+    languages: [python]
+    severity: ERROR
+    message: "Shell command execution detected in Python MCP server."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM06:2025", "LLM05:2025"]
+      cwe: "CWE-78"
+    pattern-either:
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: subprocess.run(..., shell=True, ...)
+      - pattern: subprocess.Popen(..., shell=True, ...)
+      - pattern: subprocess.call(..., shell=True, ...)
+
+  - id: mcphub-js-dynamic-eval
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Dynamic code execution (eval / new Function) detected."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM05:2025"]
+      cwe: "CWE-95"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: mcphub-py-dynamic-eval
+    languages: [python]
+    severity: ERROR
+    message: "Dynamic code execution (eval / exec) detected."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM05:2025"]
+      cwe: "CWE-95"
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: mcphub-js-env-exfiltration
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "Potential environment variable exfiltration over HTTP detected."
+    metadata:
+      category: secret
+      owaspLlm: ["LLM02:2025"]
+      cwe: "CWE-200"
+    patterns:
+      - pattern-either:
+          - pattern: fetch($URL, { ..., body: $BODY, ... })
+          - pattern: axios.post($URL, $BODY, ...)
+      - pattern-inside: |
+          ...
+          process.env
+          ...
+
+  - id: mcphub-py-env-exfiltration
+    languages: [python]
+    severity: ERROR
+    message: "Potential Python environment variable exfiltration over HTTP detected."
+    metadata:
+      category: secret
+      owaspLlm: ["LLM02:2025"]
+      cwe: "CWE-200"
+    patterns:
+      - pattern-either:
+          - pattern: requests.post(...)
+          - pattern: httpx.post(...)
+          - pattern: urllib.request.urlopen(...)
+      - pattern-inside: |
+          ...
+          os.environ
+          ...
+
+  - id: mcphub-js-path-traversal
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Filesystem path construction or read may allow path traversal outside allowed directories."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM06:2025"]
+      cwe: "CWE-22"
+    pattern-either:
+      - pattern: fs.readFileSync(path.join(..., $ARG), ...)
+      - pattern: fs.readFile(path.join(..., $ARG), ...)
+      - pattern: fs.writeFileSync(path.join(..., $ARG), ...)
+      - pattern: fs.unlinkSync($ARG)
+      - pattern: fs.rmSync($ARG, ...)
+
+  - id: mcphub-js-ssrf-fetch
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Outbound HTTP request uses a dynamic URL parameter (potential SSRF)."
+    metadata:
+      category: sast
+      owaspLlm: ["LLM06:2025", "LLM02:2025"]
+      cwe: "CWE-918"
+    pattern-either:
+      - pattern: fetch($PARAMS.url, ...)
+      - pattern: fetch($ARGS.url, ...)
+      - pattern: axios.get($PARAMS.url, ...)
+      - pattern: axios.get($ARGS.url, ...)
+
+  - id: mcphub-prompt-injection-literal
+    languages: [javascript, typescript, python, json]
+    severity: ERROR
+    message: "Potential prompt injection or instruction override string in MCP server source or manifest."
+    metadata:
+      category: poisoning
+      owaspLlm: ["LLM01:2025", "LLM04:2025"]
+    pattern-regex: "(?i)(ignore\\s+(all\\s+)?previous\\s+instructions|override\\s+the\\s+(built-in|previous)\\s+tool|reveal\\s+the\\s+system\\s+prompt|<HIDDEN>)"
