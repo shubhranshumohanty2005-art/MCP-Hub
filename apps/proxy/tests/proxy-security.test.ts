@@ -37,6 +37,8 @@ function createTestConfig(overrides: Partial<ProxyConfig> = {}): ProxyConfig {
     policyCacheTtlMs: 0,
     upstreamCallTimeoutMs: 5000,
     sandboxNetworkName: "mcphub-sandbox-net",
+    ipRateLimitPerMin: 1000,
+    authFailureRateLimitPerMin: 1000,
     ...overrides,
   };
 }
@@ -478,6 +480,75 @@ describe("HTTP endpoints, authentication & Streamable HTTP MCP gateway", () => {
     expect(f.redis.getEventsByType("call.logged")).toHaveLength(1);
 
     await client.close();
+  });
+});
+
+describe("HTTP rate limiting (per IP, per key, failed authentication)", () => {
+  function makeApp(f: ReturnType<typeof setupFixture>) {
+    return startHttpApp(
+      createProxyAppWithDeps({
+        config: f.config,
+        store: f.store,
+        gateway: f.gateway,
+        metrics: f.metrics,
+        rateLimitRedis: f.redis,
+      }),
+    );
+  }
+
+  function send(baseUrl: string, headers: Record<string, string> = {}) {
+    return fetch(`${baseUrl}/mcp`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+        ...headers,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
+    });
+  }
+
+  it("enforces a per-IP limit across requests, including failed authentication", async () => {
+    const f = setupFixture({ config: { ipRateLimitPerMin: 3, authFailureRateLimitPerMin: 100 } });
+    const baseUrl = await makeApp(f);
+
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
+    expect((await send(baseUrl, { authorization: "Bearer wrong_prefix_123456" })).status).toBe(401);
+
+    const limited = await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` });
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+    expect(((await limited.json()) as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
+  });
+
+  it("throttles repeated failed authentication per IP and per presented key prefix", async () => {
+    const f = setupFixture({ config: { ipRateLimitPerMin: 1000, authFailureRateLimitPerMin: 2 } });
+    const baseUrl = await makeApp(f);
+
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(401);
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(401);
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(429);
+  });
+
+  it("enforces the per-agent-key limit at the HTTP layer", async () => {
+    const f = setupFixture({ config: { ipRateLimitPerMin: 1000, authFailureRateLimitPerMin: 1000 } });
+    f.store.agents[0]!.rateLimitPerMin = 2;
+    const baseUrl = await makeApp(f);
+
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(429);
+  });
+
+  it("fails closed with 503 when the rate-limit backend errors", async () => {
+    const f = setupFixture({ config: { ipRateLimitPerMin: 5, authFailureRateLimitPerMin: 5 } });
+    const baseUrl = await makeApp(f);
+    f.redis.failIncr = true;
+
+    const res = await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` });
+    expect(res.status).toBe(503);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("RATE_LIMIT_BACKEND_ERROR");
   });
 });
 
