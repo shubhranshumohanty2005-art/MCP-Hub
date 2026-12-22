@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:22-slim AS base
 RUN npm install -g pnpm@12.23.0
 WORKDIR /app
 
@@ -41,14 +41,14 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 
 RUN pnpm -r build
 
-FROM node:22-alpine AS api
+FROM node:22-slim AS api
 WORKDIR /app
 COPY --from=base /app /app
 USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/index.js"]
 
-FROM node:22-alpine AS proxy
+FROM node:22-slim AS proxy
 WORKDIR /app
 COPY --from=base /app /app
 # Root needed only to open host /var/run/docker.sock when launching isolated SandboxRunner containers;
@@ -57,15 +57,45 @@ USER root
 EXPOSE 4100
 CMD ["node", "apps/proxy/dist/index.js"]
 
-FROM node:22-alpine AS worker
-RUN apk add --no-cache git
+FROM node:22-slim AS worker
+# Pinned security scanner versions baked into worker image (zero "skipped" results)
+ARG GITLEAKS_VERSION=8.24.3
+ARG TRIVY_VERSION=0.77.0
+ARG OSV_SCANNER_VERSION=2.8.1
+ARG SEMGREP_VERSION=1.106.0
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl git python3 python3-venv tar \
+    && rm -rf /var/lib/apt/lists/* \
+    # Gitleaks
+    && curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+       | tar -xz -C /usr/local/bin gitleaks \
+    && chmod +x /usr/local/bin/gitleaks \
+    # Trivy
+    && curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz" \
+       | tar -xz -C /usr/local/bin trivy \
+    && chmod +x /usr/local/bin/trivy \
+    # OSV-Scanner
+    && curl -fsSL "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64" \
+       -o /usr/local/bin/osv-scanner \
+    && chmod +x /usr/local/bin/osv-scanner \
+    # Semgrep in isolated venv
+    && python3 -m venv /opt/semgrep \
+    && /opt/semgrep/bin/pip install --no-cache-dir "semgrep==${SEMGREP_VERSION}" \
+    && ln -s /opt/semgrep/bin/semgrep /usr/local/bin/semgrep \
+    # Verify all 4 scanner binaries execute cleanly at build time
+    && gitleaks version \
+    && trivy --version \
+    && osv-scanner --version \
+    && semgrep --version
+
 WORKDIR /app
 COPY --from=base /app /app
 USER root
 EXPOSE 4200
 CMD ["node", "apps/worker/dist/index.js"]
 
-FROM node:22-alpine AS web
+FROM node:22-slim AS web
 WORKDIR /app
 COPY --from=base --chown=node:node /app /app
 USER node

@@ -118,7 +118,17 @@ if !MISSING_COUNT! gtr 0 (
 echo [MCP Hub] Required .env variables verified ^(values hidden^).
 
 REM ---------------------------------------------------------------------------
-REM 5. Build and start stack
+REM 5. Detect busy host ports (ignoring this project's own running containers)
+REM ---------------------------------------------------------------------------
+echo [MCP Hub] Checking host ports for conflicts...
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\check-ports.ps1" -EnvFile "%~dp0.env" -ComposeProject "mcp-hub"
+if errorlevel 1 (
+  popd >nul
+  exit /b 1
+)
+
+REM ---------------------------------------------------------------------------
+REM 6. Build and start stack
 REM ---------------------------------------------------------------------------
 echo [MCP Hub] Starting Docker Compose stack ^(build + detached^)...
 docker compose up -d --build
@@ -130,7 +140,7 @@ if errorlevel 1 (
 )
 
 REM ---------------------------------------------------------------------------
-REM 6. Wait for all healthchecks with timeout (240 seconds)
+REM 7. Wait for all healthchecks with timeout (240 seconds)
 REM ---------------------------------------------------------------------------
 set "TIMEOUT_SEC=240"
 set "ELAPSED=0"
@@ -166,7 +176,8 @@ goto WAIT_LOOP
 :OPEN_BROWSER
 echo [MCP Hub] Opening http://localhost:5173 ...
 start "" "http://localhost:5173"
-echo [MCP Hub] Dashboard:  http://localhost:5173
+echo [MCP Hub] Dashboard:  http://localhost:5173/app
+echo [MCP Hub] Landing:    http://localhost:5173/
 echo [MCP Hub] API:        http://localhost:4000/health
 echo [MCP Hub] Proxy:      http://localhost:4100/health
 echo [MCP Hub] AI Service: http://localhost:8000/health
