@@ -120,8 +120,7 @@ def _train_distilbert_if_requested(
         return {
             "status": "skipped",
             "reason": (
-                "torch/transformers not installed "
-                "(install requirements-ml.txt or run training/colab.ipynb on GPU)"
+                "torch/transformers not installed (install requirements-ml.txt or run training/colab.ipynb on GPU)"
             ),
         }
 
@@ -252,8 +251,7 @@ def main() -> None:
         distilbert_result = {
             "status": "skipped",
             "reason": (
-                "Pass --enable-distilbert (with requirements-ml.txt installed) "
-                "or run training/colab.ipynb on T4 GPU."
+                "Pass --enable-distilbert (with requirements-ml.txt installed) or run training/colab.ipynb on T4 GPU."
             ),
         }
 

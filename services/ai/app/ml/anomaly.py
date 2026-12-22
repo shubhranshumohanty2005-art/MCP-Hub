@@ -160,18 +160,18 @@ class AnomalyScorer:
         n = 400
         benign = np.column_stack(
             [
-                rng.uniform(0.02, 0.8, n),    # args_len / 1000
-                rng.uniform(2.5, 4.2, n),     # entropy
-                np.zeros(n),                  # high_entropy
-                np.zeros(n),                  # metadata
-                np.zeros(n),                  # traversal
-                np.zeros(n),                  # shell
-                np.zeros(n),                  # sqli
-                rng.binomial(1, 0.05, n),     # external_url
-                np.zeros(n),                  # transition
-                rng.uniform(0.0, 0.35, n),    # repeat_ratio
-                rng.binomial(1, 0.04, n),     # destructive
-                rng.binomial(1, 0.10, n),     # off_hours
+                rng.uniform(0.02, 0.8, n),  # args_len / 1000
+                rng.uniform(2.5, 4.2, n),  # entropy
+                np.zeros(n),  # high_entropy
+                np.zeros(n),  # metadata
+                np.zeros(n),  # traversal
+                np.zeros(n),  # shell
+                np.zeros(n),  # sqli
+                rng.binomial(1, 0.05, n),  # external_url
+                np.zeros(n),  # transition
+                rng.uniform(0.0, 0.35, n),  # repeat_ratio
+                rng.binomial(1, 0.04, n),  # destructive
+                rng.binomial(1, 0.10, n),  # off_hours
             ]
         )
         model = IsolationForest(n_estimators=100, contamination=0.05, random_state=42)

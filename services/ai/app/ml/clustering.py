@@ -105,10 +105,7 @@ def cluster_servers(
             typosquatPairs=[],
         )
 
-    docs = [
-        f"{s.name} {s.slug} {s.description} {' '.join(s.toolNames or [])}".strip() or s.slug
-        for s in servers
-    ]
+    docs = [f"{s.name} {s.slug} {s.description} {' '.join(s.toolNames or [])}".strip() or s.slug for s in servers]
     vectorizer = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=1)
     matrix = vectorizer.fit_transform(docs)
     cos_sim = cosine_similarity(matrix)

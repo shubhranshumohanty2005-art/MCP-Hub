@@ -172,10 +172,7 @@ class EmbeddingService:
         texts = [item.text for item in items]
         model_name, dim, raw_vectors = self.embed_texts(texts)
 
-        vectors = [
-            EmbedVector(id=item.id, embedding=vec)
-            for item, vec in zip(items, raw_vectors, strict=True)
-        ]
+        vectors = [EmbedVector(id=item.id, embedding=vec) for item, vec in zip(items, raw_vectors, strict=True)]
 
         upserted_count = 0
         if upsert:

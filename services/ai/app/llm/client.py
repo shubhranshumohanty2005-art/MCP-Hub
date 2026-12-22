@@ -111,11 +111,7 @@ class LLMClient:
         if isinstance(content, str):
             return content.strip()
         if isinstance(content, list):
-            parts = [
-                part.get("text", "")
-                for part in content
-                if isinstance(part, dict) and part.get("type") == "text"
-            ]
+            parts = [part.get("text", "") for part in content if isinstance(part, dict) and part.get("type") == "text"]
             return "\n".join(parts).strip()
         return ""
 
