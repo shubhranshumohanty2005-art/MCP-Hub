@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
-import type { ZodTypeAny } from "zod";
+import type { ZodType } from "zod";
 import { ApiError } from "./errorHandler.js";
 
-export function validateBody(schema: ZodTypeAny) {
+export function validateBody(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
     if (!result.success) {
@@ -14,7 +14,7 @@ export function validateBody(schema: ZodTypeAny) {
   };
 }
 
-export function validateQuery(schema: ZodTypeAny) {
+export function validateQuery(schema: ZodType) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.query);
     if (!result.success) {

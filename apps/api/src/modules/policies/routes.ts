@@ -39,7 +39,7 @@ const PolicyTestSchema = z.object({
   toolName: z.string().min(1),
   capabilities: z.array(CapabilitySchema),
   riskTier: RiskTierSchema,
-  arguments: z.record(z.unknown()).optional(),
+  arguments: z.record(z.string(), z.unknown()).optional(),
 });
 
 function toRuleId(name: string): string {

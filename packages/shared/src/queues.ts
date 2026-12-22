@@ -33,7 +33,7 @@ export const SandboxScanJobSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1),
-        inputSchema: z.record(z.unknown()),
+        inputSchema: z.record(z.string(), z.unknown()),
       }),
     )
     .default([]),

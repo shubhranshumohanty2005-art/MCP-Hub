@@ -12,7 +12,7 @@ export const ErrorResponseSchema = z.object({
   error: z.object({
     code: z.string(),
     message: z.string(),
-    details: z.record(z.unknown()).optional(),
+    details: z.record(z.string(), z.unknown()).optional(),
     requestId: z.string(),
   }),
 });
@@ -22,7 +22,7 @@ export const HealthResponseSchema = z.object({
   status: z.enum(["ok", "degraded", "error"]),
   service: z.string(),
   version: z.string().optional(),
-  checks: z.record(z.string()).optional(),
+  checks: z.record(z.string(), z.string()).optional(),
   timestamp: z.string(),
 });
 export type HealthResponse = z.infer<typeof HealthResponseSchema>;

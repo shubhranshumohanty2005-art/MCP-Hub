@@ -54,7 +54,7 @@ const ServerImportSchema = z.object({
   transport: TransportTypeSchema,
   upstreamUrl: z.string().max(2048).optional(),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
-  manifest: z.record(z.unknown()).optional(),
+  manifest: z.record(z.string(), z.unknown()).optional(),
 });
 
 const UpdateServerSchema = z.object({

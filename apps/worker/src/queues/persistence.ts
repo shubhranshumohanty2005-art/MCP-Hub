@@ -39,7 +39,7 @@ export async function upsertFindings(params: {
           resolved: false,
         },
       },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
     const findingId = String(doc._id);
     idByFingerprint.set(finding.fingerprint, findingId);

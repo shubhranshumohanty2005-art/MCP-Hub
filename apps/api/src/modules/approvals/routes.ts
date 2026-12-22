@@ -72,7 +72,7 @@ export function createApprovalsRouter(deps: AppDeps): Router {
             ...(note !== undefined ? { resolutionNote: note } : {}),
           },
         },
-        { new: true },
+        { returnDocument: "after" },
       ).lean();
 
       if (!updated) {

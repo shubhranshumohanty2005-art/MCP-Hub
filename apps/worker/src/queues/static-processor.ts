@@ -95,7 +95,7 @@ export async function processStaticScanJob(rawData: unknown, deps: StaticProcess
             hiddenCharCount: tool.hiddenCharCount,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: "after" },
       );
     }
 

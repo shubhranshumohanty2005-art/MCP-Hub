@@ -21,7 +21,7 @@ export async function appendAuditLog(input: AppendAuditInput) {
     const counter = await CounterModel.findByIdAndUpdate(
       "audit_log_seq",
       { $inc: { seq: 1 } },
-      { new: true, upsert: true },
+      { returnDocument: "after", upsert: true },
     ).lean<{ seq: number }>();
 
     const sequence = counter.seq;
