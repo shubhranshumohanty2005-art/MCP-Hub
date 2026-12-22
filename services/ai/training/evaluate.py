@@ -1,5 +1,11 @@
 """Evaluate trained poisoning classifiers on the untouched held-out test.jsonl split.
 
+Evaluates all 4 models when DistilBERT weights are present:
+1. regex_heuristic
+2. tfidf_logreg
+3. deployed_baseline_hybrid
+4. distilbert
+
 Computes and prints REAL measured precision, recall, F1, confusion matrix, and FPR.
 """
 
@@ -7,12 +13,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from pathlib import Path
 from typing import Any
 
 import joblib
 
 from app.ml.classifier import extract_signals, regex_heuristic_score
 from training.train import ARTIFACTS_DIR, DATASETS_DIR, compute_metrics, load_jsonl
+
+DEFAULT_DISTILBERT_DIR = Path(__file__).resolve().parent.parent / "models" / "mcp-poison-classifier"
 
 
 def _hybrid_baseline_score(pipeline: Any, text: str) -> float:
@@ -25,9 +35,38 @@ def _hybrid_baseline_score(pipeline: Any, text: str) -> float:
     return ml_prob * 0.85 + signal_score * 0.15
 
 
+def _eval_distilbert(model_dir: Path, texts: list[str], y_true: list[int], threshold: float) -> dict[str, Any]:
+    import torch  # type: ignore[import-not-found]
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer  # type: ignore[import-not-found]
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
+    model = AutoModelForSequenceClassification.from_pretrained(str(model_dir)).to(device)
+    model.eval()
+
+    probs: list[float] = []
+    batch_size = 32
+    with torch.no_grad():
+        for i in range(0, len(texts), batch_size):
+            batch = texts[i : i + batch_size]
+            enc = tokenizer(batch, padding=True, truncation=True, max_length=256, return_tensors="pt").to(device)
+            logits = model(**enc).logits
+            batch_probs = torch.softmax(logits, dim=-1)[:, 1].cpu().tolist()
+            probs.extend(float(p) for p in batch_probs)
+
+    preds = [1 if p >= threshold else 0 for p in probs]
+    return compute_metrics(y_true, preds)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate MCP poisoning classifiers on untouched test split")
     parser.add_argument("--threshold", type=float, default=0.50, help="Decision threshold for binary metrics")
+    parser.add_argument(
+        "--distilbert-dir",
+        type=str,
+        default=os.getenv("CLASSIFIER_MODEL_PATH", str(DEFAULT_DISTILBERT_DIR)),
+        help="Path to fine-tuned DistilBERT model directory",
+    )
     args = parser.parse_args()
 
     train_rows = load_jsonl(DATASETS_DIR / "train.jsonl")
@@ -45,7 +84,12 @@ def main() -> None:
     report: dict[str, Any] = {
         "split": "test.jsonl (untouched, disjoint source servers)",
         "threshold": args.threshold,
+        "dataset_total": len(train_rows) + len(val_rows) + len(test_rows),
+        "train_samples": len(train_rows),
+        "val_samples": len(val_rows),
         "test_samples": len(test_rows),
+        "unique_servers_total": len(seen_servers | test_servers),
+        "test_unique_servers": len(test_servers),
         "positive_poisoned": sum(y_true),
         "negative_benign": len(y_true) - sum(y_true),
         "models": {},
@@ -70,11 +114,19 @@ def main() -> None:
     hybrid_preds = [1 if s >= args.threshold else 0 for s in hybrid_scores]
     report["models"]["deployed_baseline_hybrid"] = compute_metrics(y_true, hybrid_preds)
 
+    # 4. Fine-tuned DistilBERT (if model weights exist)
+    distilbert_path = Path(args.distilbert_dir)
+    if distilbert_path.is_dir() and (distilbert_path / "config.json").is_file():
+        report["models"]["distilbert"] = _eval_distilbert(distilbert_path, texts, y_true, args.threshold)
+        report["distilbert_artifact_dir"] = str(distilbert_path)
+    else:
+        print(f"[distilbert] skipped (no config.json found at {distilbert_path})")
+
     # Print clear summary table
     neg_count = len(y_true) - sum(y_true)
     print(
         f"=== Untouched Test Evaluation (n={len(test_rows)}, pos={sum(y_true)}, "
-        f"neg={neg_count}, threshold={args.threshold}) ==="
+        f"neg={neg_count}, servers={len(test_servers)}, threshold={args.threshold}) ==="
     )
     for model_name, metrics in report["models"].items():
         cm = metrics["confusion_matrix"]

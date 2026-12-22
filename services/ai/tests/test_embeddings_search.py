@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
 
 
-def test_embed_returns_explicit_503_when_model_unavailable(clean_env: None) -> None:
-    # Default Docker image does not install sentence-transformers; must NEVER fake random vectors!
+def test_embed_returns_explicit_503_when_model_unavailable(clean_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Even if sentence-transformers is installed in the full ML image, failing to import/load must NEVER fake vectors.
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     client = TestClient(create_app())
     res = client.post("/embed", json={"items": [{"id": "s1", "text": "GitHub MCP server"}]})
     assert res.status_code == 503
@@ -20,7 +23,8 @@ def test_embed_returns_explicit_503_when_model_unavailable(clean_env: None) -> N
     assert "sentence-transformers" in body["error"]["message"]
 
 
-def test_search_returns_explicit_503_when_model_unavailable(clean_env: None) -> None:
+def test_search_returns_explicit_503_when_model_unavailable(clean_env: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(sys.modules, "sentence_transformers", None)
     client = TestClient(create_app())
     res = client.post("/search", json={"query": "read github pull requests"})
     assert res.status_code == 503

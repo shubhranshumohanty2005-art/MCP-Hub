@@ -147,13 +147,22 @@ def _train_distilbert_if_requested(
             return item
 
     model = AutoModelForSequenceClassification.from_pretrained(base_model, num_labels=2)
+    use_fp16 = bool(torch.cuda.is_available())
     args = TrainingArguments(
         output_dir=str(output_dir / "checkpoints"),
         num_train_epochs=epochs,
         per_device_train_batch_size=8,
         per_device_eval_batch_size=16,
+        learning_rate=3e-5,
+        weight_decay=0.01,
+        warmup_ratio=0.1,
+        fp16=use_fp16,
         eval_strategy="epoch",
-        save_strategy="no",
+        save_strategy="epoch",
+        load_best_model_at_end=True,
+        metric_for_best_model="eval_loss",
+        save_total_limit=1,
+        seed=42,
         logging_steps=10,
         report_to=[],
     )
@@ -165,21 +174,32 @@ def _train_distilbert_if_requested(
     )
     trainer.train()
 
-    final_dir = output_dir / "mcp-poison-classifier"
+    default_distilbert_dir = Path(__file__).resolve().parent.parent / "models" / "mcp-poison-classifier"
+    final_dir = Path(os.getenv("DISTILBERT_OUTPUT_DIR", str(default_distilbert_dir)))
     final_dir.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(str(final_dir))
     tokenizer.save_pretrained(str(final_dir))
+    # Ensure saved weights are readable by non-root runtime container user (UID 10001).
+    for saved_file in final_dir.iterdir():
+        if saved_file.is_file():
+            saved_file.chmod(0o644)
 
     preds_out = trainer.predict(TextDataset(val_rows))
     y_pred = np.argmax(preds_out.predictions, axis=-1).tolist()
     y_true = [int(r["label"]) for r in val_rows]
     metrics = compute_metrics(y_true, y_pred)
+    device_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"
     _try_mlflow_log(
         "distilbert-finetune",
-        {"base_model": base_model, "epochs": epochs, "train_size": len(train_rows)},
+        {"base_model": base_model, "epochs": epochs, "train_size": len(train_rows), "device": device_name},
         {k: float(v) for k, v in metrics.items() if isinstance(v, (int, float))},
     )
-    return {"status": "trained", "artifact_dir": str(final_dir), "val_metrics": metrics}
+    return {
+        "status": "trained",
+        "device": device_name,
+        "artifact_dir": str(final_dir),
+        "val_metrics": metrics,
+    }
 
 
 def main() -> None:

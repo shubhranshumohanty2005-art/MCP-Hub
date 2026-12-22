@@ -134,6 +134,17 @@ class EmbeddingService:
         except httpx.HTTPError:
             return False
 
+    def check_model_ready(self) -> tuple[bool, str]:
+        """Verify the configured sentence-transformers embedding model loads cleanly."""
+        try:
+            self._load_model()
+            return True, f"ok:{self.settings.embedding_model}"
+        except AIServiceError as exc:
+            return False, f"down:{exc.code}"
+        except Exception as exc:
+            logger.warning("Unexpected embedding readiness failure: %s", type(exc).__name__)
+            return False, f"down:{type(exc).__name__}"
+
     def _ensure_collection(self, client: QdrantClient, collection: str, dimension: int) -> None:
         try:
             exists = client.collection_exists(collection)
