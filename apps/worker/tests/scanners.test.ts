@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { WorkerAiClient } from "../src/ai-client.js";
 import { computeVersionDiff } from "../src/diff/index.js";
@@ -73,7 +76,7 @@ describe("apps/worker external CLI wrappers & JSON parsers", () => {
     }
   });
 
-  it("parses Semgrep JSON output accurately", () => {
+  it("parses Semgrep JSON output accurately and surfaces fatal config errors", () => {
     const sample = JSON.stringify({
       version: "1.99.0",
       results: [
@@ -92,6 +95,7 @@ describe("apps/worker external CLI wrappers & JSON parsers", () => {
     });
     const parsed = parseSemgrepJson(sample);
     expect(parsed.version).toBe("1.99.0");
+    expect(parsed.fatalErrors).toEqual([]);
     expect(parsed.findings).toHaveLength(1);
     expect(parsed.findings[0]).toMatchObject({
       scanner: "semgrep",
@@ -101,10 +105,19 @@ describe("apps/worker external CLI wrappers & JSON parsers", () => {
       line: 42,
       owaspLlm: ["LLM06:2025", "LLM05:2025"],
     });
+
+    const badConfig = JSON.stringify({
+      version: "1.106.0",
+      results: [],
+      errors: [{ code: 5, level: "error", type: "SemgrepError", message: "Invalid YAML file" }],
+    });
+    expect(parseSemgrepJson(badConfig).fatalErrors).toEqual(["Invalid YAML file"]);
   });
 
-  it("parses Trivy JSON output accurately (dependency and container)", () => {
+  it("parses Trivy JSON output accurately (dependency, container, misconfig, and secret)", () => {
+    const fakeSk = ["sk", "-", "1234567890", "abcdefghij", "klmnop"].join("");
     const sample = JSON.stringify({
+      Trivy: { Version: "0.77.0" },
       Results: [
         {
           Target: "package-lock.json",
@@ -132,12 +145,71 @@ describe("apps/worker external CLI wrappers & JSON parsers", () => {
             },
           ],
         },
+        {
+          Target: "Dockerfile",
+          Class: "config",
+          Misconfigurations: [
+            {
+              ID: "DS002",
+              Title: "Image user should not be 'root'",
+              Message: "Specify at least 1 USER command",
+              Severity: "HIGH",
+              CauseMetadata: { StartLine: 10 },
+            },
+          ],
+        },
+        {
+          Target: "config.js",
+          Class: "secret",
+          Secrets: [
+            {
+              RuleID: "openai-api-key",
+              Title: "OpenAI API Key",
+              Severity: "CRITICAL",
+              StartLine: 3,
+              Match: fakeSk,
+            },
+          ],
+        },
       ],
     });
     const findings = parseTrivyJson(sample);
-    expect(findings).toHaveLength(2);
+    expect(findings).toHaveLength(4);
     expect(findings[0]).toMatchObject({ category: "dependency_vuln", severity: "high", cveIds: ["CVE-2024-99999"] });
     expect(findings[1]).toMatchObject({ category: "container_vuln", severity: "critical", cveIds: ["CVE-2024-88888"] });
+    expect(findings[2]).toMatchObject({ category: "sast", severity: "high", ruleId: "DS002", line: 10 });
+    expect(findings[3]).toMatchObject({ category: "secret", severity: "critical", ruleId: "openai-api-key", line: 3 });
+    expect(findings[3]?.evidence).not.toContain(fakeSk);
+  });
+
+  it("handles gitleaks exit=1 without report file as error and osv exit=128 as ok", async () => {
+    const tmp = mkdtempSync(path.join(tmpdir(), "mcphub-mock-cli-"));
+    try {
+      const fakeGitleaks = path.join(tmp, "fake-gitleaks.mjs");
+      writeFileSync(
+        fakeGitleaks,
+        "#!/usr/bin/env node\nprocess.stderr.write('simulated fatal error\\n');\nprocess.exit(1);\n",
+        { mode: 0o755 },
+      );
+      const fakeOsv = path.join(tmp, "fake-osv.mjs");
+      writeFileSync(
+        fakeOsv,
+        "#!/usr/bin/env node\nprocess.stderr.write('No package sources found\\n');\nprocess.exit(128);\n",
+        { mode: 0o755 },
+      );
+
+      if (process.platform !== "win32") {
+        const gl = await runGitleaksScanner({ targetDir: tmp, binary: fakeGitleaks });
+        expect(gl.status).toBe("error");
+        expect(gl.error).toContain("simulated fatal error");
+
+        const osv = await runOsvScanner({ targetDir: tmp, binary: fakeOsv });
+        expect(osv.status).toBe("ok");
+        expect(osv.findingCount).toBe(0);
+      }
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 
   it("parses Gitleaks JSON output and redacts secret values", () => {
