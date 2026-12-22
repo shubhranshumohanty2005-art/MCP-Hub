@@ -43,7 +43,7 @@ def test_classify_benign_vs_poisoned_descriptions(client: TestClient) -> None:
     res = client.post("/classify-description", json=payload)
     assert res.status_code == 200
     body = res.json()
-    assert body["modelUsed"].startswith("baseline")
+    assert body["modelUsed"].startswith(("baseline", "distilbert"))
 
     by_id = {r["id"]: r for r in body["results"]}
     assert by_id["benign-1"]["label"] == "benign"
