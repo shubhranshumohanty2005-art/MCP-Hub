@@ -110,7 +110,7 @@ See [apps/api/FIREBASE_SETUP.md](apps/api/FIREBASE_SETUP.md):
 
 1. Enable **Google** and **Email/Password** in **Authentication → Sign-in method**.
 2. Add `localhost` (and `127.0.0.1` if used) in **Authentication → Settings → Authorized domains**.
-3. Copy the Web App public config into `VITE_FIREBASE_*` in `.env`.
+3. Copy the Web App public config into `VITE_FIREBASE_*` in `.env`. The published web image (`run.bat release`) reads these values at container start through `apps/web/runtime-server.mjs`, so it can be reconfigured without rebuilding.
 4. Generate a Service Account private key and fill `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` in `.env` (never commit the JSON file).
 5. Set `ADMIN_EMAIL` (promoted to `admin` **only** when `email_verified === true`) and `SMTP_*` for Nodemailer Email OTP.
 

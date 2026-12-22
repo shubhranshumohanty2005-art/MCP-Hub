@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added (targeted v1.0.1 - tag pending approval)
+- **Proxy HTTP rate limits (`apps/proxy`):** Redis fixed-window limits per IP on every `/mcp` request, per agent API key, and per presented key prefix plus per IP on failed authentication. Returns `429` with `Retry-After` and fails closed with `503 RATE_LIMIT_BACKEND_ERROR` on Redis errors. New env vars: `PROXY_IP_RATE_LIMIT_PER_MIN` (default `120`) and `PROXY_AUTH_FAILURE_LIMIT_PER_MIN` (default `10`).
+- **Web runtime configuration (`apps/web/runtime-server.mjs`):** injects `window.__MCPHUB_CONFIG__` from environment variables at container start, so the published web image can be configured (Firebase, API/WS/proxy URLs) without rebuilding.
+- **Release images:** `docker-compose.release.yml` and `run.bat release` run the published GHCR images without building.
+- **Release gate:** the release workflow fails on fixable CRITICAL image vulnerabilities (Trivy, `ignore-unfixed`).
+
+### Changed
+- Pinned `node:22-slim` and `python:3.12-slim` base images by digest.
+- Gitleaks `8.30.1` across CI, release workflow, hooks and worker image (worker builds it from source with Go `1.25.7`).
+- `esbuild` overridden to `0.28.2`; npm removed from runtime images; packaging toolchain removed from the ai runtime image.
+- ML extras: `sentence-transformers` 5.x and `mlflow` 3.x; `certifi>=2026.10.18`.
+
+### Fixed
+- **CodeQL #47-#52:** polynomial ReDoS in slug/rule-id/AI-URL normalization, remote property injection in WebSocket scan-progress state (now `Map`-based), and a file-system race in the manifest loader - each with regression tests.
+- `scripts/demo-e2e.mjs` runs on Windows via `pathToFileURL()`.
+- `services/ai/tests/test_classifier.py` now requires `distilbert` when weights are present and `baseline` when they are not.
+
+### Security
+- All five images (`web`, `api`, `proxy`, `worker`, `ai`) now scan with **zero fixable CRITICAL** vulnerabilities (Trivy `0.77.0`, `--ignore-unfixed`).
+
 ## [1.0.0] - 2026-12-22
 
 First public release of **MCP Hub** — a self-hosted security registry, scanner, policy-enforcing MCP proxy, and monitoring plane for Model Context Protocol (MCP) servers.
