@@ -1,0 +1,16 @@
+# Default repository owner for MCP Hub
+* @shubhranshumohanty2005-art
+
+# Security, CI/CD, and release configuration
+/.github/ @shubhranshumohanty2005-art
+/.githooks/ @shubhranshumohanty2005-art
+/SECURITY.md @shubhranshumohanty2005-art
+/docker-compose.yml @shubhranshumohanty2005-art
+/osv-scanner.toml @shubhranshumohanty2005-art
+
+# Core applications, packages, and AI service
+/apps/ @shubhranshumohanty2005-art
+/packages/ @shubhranshumohanty2005-art
+/services/ @shubhranshumohanty2005-art
+/infra/ @shubhranshumohanty2005-art
+/docs/ @shubhranshumohanty2005-art
