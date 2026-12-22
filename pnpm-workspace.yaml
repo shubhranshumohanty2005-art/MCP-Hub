@@ -2,5 +2,7 @@ packages:
   - "packages/*"
   - "apps/*"
 allowBuilds:
+  '@firebase/util': true
   esbuild: true
   msgpackr-extract: true
+  protobufjs: true

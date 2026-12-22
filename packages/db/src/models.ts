@@ -81,6 +81,7 @@ const versionSchema = new Schema(
     command: { type: String },
     args: { type: [String], default: [] },
     envKeys: { type: [String], default: [] },
+    sandboxImage: { type: String },
     bundleHash: { type: String, index: true },
     permissionManifest: {
       shellExec: { type: Boolean, default: false },

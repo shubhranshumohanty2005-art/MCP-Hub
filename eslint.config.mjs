@@ -10,6 +10,10 @@ export default tseslint.config(
       "**/coverage/**",
       "services/ai/**",
       "demo-servers/**",
+      "infra/k6/**",
+      ".github/actions/**",
+      "scripts/**",
+      "apps/web/scripts/**",
       "**/*.config.js",
       "**/*.config.mjs",
       "**/*.config.cjs"

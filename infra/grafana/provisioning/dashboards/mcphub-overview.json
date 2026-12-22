@@ -1,0 +1,74 @@
+{
+  "title": "MCP Hub — Security & Proxy Overview",
+  "uid": "mcphub-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Proxy Tool Calls by Decision (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum by (decision) (rate(mcphub_proxy_tool_calls_total[5m]))", "legendFormat": "{{decision}}" }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Proxy Blocks by Rule ID (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum by (ruleId) (rate(mcphub_proxy_tool_blocks_total[5m]))", "legendFormat": "{{ruleId}}" }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Proxy Latency p50 / p95 / p99 (ms)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum by (le) (rate(mcphub_proxy_tool_call_latency_ms_bucket[5m])))", "legendFormat": "p50" },
+        { "expr": "histogram_quantile(0.95, sum by (le) (rate(mcphub_proxy_tool_call_latency_ms_bucket[5m])))", "legendFormat": "p95" },
+        { "expr": "histogram_quantile(0.99, sum by (le) (rate(mcphub_proxy_tool_call_latency_ms_bucket[5m])))", "legendFormat": "p99" }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Drift, Injection & Anomaly Degradation Events",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum(mcphub_proxy_drift_detected_total) or vector(0)", "legendFormat": "Drift Detected" },
+        { "expr": "sum(mcphub_proxy_injection_detected_total) or vector(0)", "legendFormat": "Injection Flagged" },
+        { "expr": "sum(mcphub_proxy_anomaly_degraded_total) or vector(0)", "legendFormat": "Anomaly Degraded" }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "API Request Rate (req/s)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum by (status) (rate(mcphub_api_http_requests_total[5m]))", "legendFormat": "{{status}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Process Resident Memory (MB)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "process_resident_memory_bytes / 1024 / 1024", "legendFormat": "{{job}}" }
+      ]
+    }
+  ]
+}

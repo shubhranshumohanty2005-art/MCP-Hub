@@ -21,6 +21,26 @@ jobs:
           docker run --rm -v "${{ github.workspace }}:/repo:ro" -w /repo \
             ghcr.io/gitleaks/gitleaks:v8.24.3 git --redact --no-banner --verbose /repo
 
+  security-scans:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Semgrep (custom MCP security rules)
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src:ro" semgrep/semgrep:1.106.0 \
+            semgrep --config /src/apps/worker/rules/mcp-security.yml --error /src/apps /src/packages
+      - name: Trivy FS vulnerability scan (HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+          ignore-unfixed: true
+      - name: OSV-Scanner lockfile check
+        uses: google/osv-scanner-action/osv-scanner-action@v1.9.1
+        with:
+          scan-args: --lockfile=pnpm-lock.yaml
+
   node-checks:
     runs-on: ubuntu-latest
     steps:
@@ -49,5 +69,18 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - run: ruff check app tests
-      - run: pytest
+      - run: ruff check app tests training
+      - run: pytest -v
+
+  mcp-guard-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify mcp-guard passes approved manifest and blocks unapproved
+        run: |
+          INPUT_MANIFEST_PATHS="infra/mcp-guard/example-approved.json" \
+          INPUT_ALLOWLIST_PATH="infra/mcp-guard/approved-servers.json" \
+          node .github/actions/mcp-guard/guard.mjs

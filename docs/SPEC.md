@@ -101,6 +101,7 @@ Rule evaluation semantics:
 - **Explicit `block` always wins** over `needs_approval` and `allow` regardless of priority number.
 - Among non-blocking matches, `needs_approval` wins over `allow`.
 - If zero rules match, **default decision is `block`** with `ruleId: "implicit-default-deny"`.
+- The seeded `pol-default-deny` rule (empty conditions, priority `1000`) acts as a fallback catch-all so explicit `allow`/`needs_approval` rules still apply, while every other `block` rule enforces absolute deny-wins precedence.
 - Every decision records `{ decision, ruleId, ruleName, reason, matchedAt }`.
 
 ## 5. Authentication & Authorization Design

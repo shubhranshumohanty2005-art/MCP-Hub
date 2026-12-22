@@ -115,6 +115,15 @@ services:
       context: .
       dockerfile: infra/docker/Dockerfile.node
       target: api
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:4000/ws}
+        VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:4100/mcp}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_ENABLE_DEV_MOCKS: ${VITE_ENABLE_DEV_MOCKS:-false}
     restart: unless-stopped
     env_file: [.env]
     environment:
@@ -141,6 +150,15 @@ services:
       context: .
       dockerfile: infra/docker/Dockerfile.node
       target: proxy
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:4000/ws}
+        VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:4100/mcp}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_ENABLE_DEV_MOCKS: ${VITE_ENABLE_DEV_MOCKS:-false}
     restart: unless-stopped
     env_file: [.env]
     environment:
@@ -148,6 +166,10 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AI_SERVICE_URL: http://ai:8000
       SINKHOLE_URL: http://sinkhole:8080
+      SANDBOX_NETWORK_NAME: ${SANDBOX_NETWORK_NAME:-mcphub-sandbox-net}
+      SANDBOX_SECCOMP_PROFILE: /app/infra/seccomp/mcp-sandbox.json
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     ports:
       - "127.0.0.1:${PROXY_PORT:-4100}:4100"
     depends_on:
@@ -168,6 +190,15 @@ services:
       context: .
       dockerfile: infra/docker/Dockerfile.node
       target: worker
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:4000/ws}
+        VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:4100/mcp}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_ENABLE_DEV_MOCKS: ${VITE_ENABLE_DEV_MOCKS:-false}
     restart: unless-stopped
     env_file: [.env]
     environment:
@@ -175,6 +206,11 @@ services:
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
       AI_SERVICE_URL: http://ai:8000
       SINKHOLE_URL: http://sinkhole:8080
+      SINKHOLE_CONTROL_URL: http://sinkhole:8080
+      SANDBOX_NETWORK_NAME: ${SANDBOX_NETWORK_NAME:-mcphub-sandbox-net}
+      SANDBOX_SECCOMP_PROFILE: /app/infra/seccomp/mcp-sandbox.json
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
       mongo:
         condition: service_healthy
@@ -195,6 +231,15 @@ services:
       context: .
       dockerfile: infra/docker/Dockerfile.node
       target: web
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:4000/api/v1}
+        VITE_WS_URL: ${VITE_WS_URL:-ws://localhost:4000/ws}
+        VITE_PROXY_URL: ${VITE_PROXY_URL:-http://localhost:4100/mcp}
+        VITE_FIREBASE_API_KEY: ${VITE_FIREBASE_API_KEY:-}
+        VITE_FIREBASE_AUTH_DOMAIN: ${VITE_FIREBASE_AUTH_DOMAIN:-}
+        VITE_FIREBASE_PROJECT_ID: ${VITE_FIREBASE_PROJECT_ID:-}
+        VITE_FIREBASE_APP_ID: ${VITE_FIREBASE_APP_ID:-}
+        VITE_ENABLE_DEV_MOCKS: ${VITE_ENABLE_DEV_MOCKS:-false}
     restart: unless-stopped
     env_file: [.env]
     ports:

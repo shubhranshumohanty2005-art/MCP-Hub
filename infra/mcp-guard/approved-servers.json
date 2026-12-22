@@ -1,0 +1,8 @@
+{
+  "approvedServers": [
+    {
+      "slug": "benign-demo",
+      "approvedBundleHash": null
+    }
+  ]
+}

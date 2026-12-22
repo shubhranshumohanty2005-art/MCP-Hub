@@ -5,6 +5,7 @@ import { createProxyAppWithDeps } from "./app.js";
 import { loadProxyConfig } from "./config.js";
 import { ProxyGateway } from "./mcp/gateway.js";
 import { createDefaultUpstreamClientFactory } from "./mcp/upstream.js";
+import { DockerSandboxRunner } from "@mcphub/sandbox-runner";
 import { createProxyMetrics } from "./metrics/index.js";
 import { PolicyProvider } from "./policy/index.js";
 import { createMongoProxyStore, createRedisApprovalSubscriber } from "./store.js";
@@ -46,7 +47,8 @@ if (process.argv[1] && process.argv[1].endsWith("index.js")) {
 
   const store = createMongoProxyStore();
   const policyProvider = new PolicyProvider(store, config.policyCacheTtlMs);
-  const upstreamFactory = createDefaultUpstreamClientFactory(config);
+  const sandboxRunner = new DockerSandboxRunner();
+  const upstreamFactory = createDefaultUpstreamClientFactory(config, sandboxRunner);
 
   const gateway = redis
     ? new ProxyGateway({

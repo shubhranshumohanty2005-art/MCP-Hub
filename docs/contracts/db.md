@@ -66,6 +66,7 @@
   - `command`: `string` (optional, sanitized entrypoint for sandbox stdio)
   - `args`: `string[]` (default `[]`)
   - `envKeys`: `string[]` (required env key NAMES only — NEVER secret values)
+  - `sandboxImage`: `string` (optional, pinned OCI image reference used by `SandboxRunner` for approved `stdio` servers)
   - `bundleHash`: `string` (optional, canonical `sha256:<hex>` of all tool hashes)
   - `permissionManifest`: `{ shellExec: boolean; fileAccess: string[]; networkEgress: string[]; secretAccess: string[]; capabilities: Capability[] }`
   - `riskScore`: `number` (`0..100`, default `0`)

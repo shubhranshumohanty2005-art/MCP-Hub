@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "poisoned-demo": {
+      "command": "node",
+      "args": ["demo-servers/poisoned-description/server.mjs"]
+    }
+  }
+}
