@@ -82,16 +82,3 @@ export const SERVER_STATUSES: readonly ServerStatus[] = [
   "archived",
 ];
 export const DECISIONS: readonly Decision[] = ["allow", "needs_approval", "block"];
-export const FINDING_CATEGORIES: readonly FindingCategory[] = [
-  "sast",
-  "dependency_vuln",
-  "container_vuln",
-  "secret",
-  "capability",
-  "poisoning",
-  "typosquat",
-  "shadowing",
-  "sandbox_behavior",
-  "drift",
-  "injection",
-];
