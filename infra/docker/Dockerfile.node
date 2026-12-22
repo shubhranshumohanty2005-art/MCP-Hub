@@ -100,4 +100,6 @@ WORKDIR /app
 COPY --from=base --chown=node:node /app /app
 USER node
 EXPOSE 5173
-CMD ["node", "apps/web/node_modules/vite/bin/vite.js", "preview", "apps/web", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+ENV WEB_PORT=5173
+# Runtime-configured static server (injects window.__MCPHUB_CONFIG__ from env at start).
+CMD ["node", "apps/web/runtime-server.mjs"]
