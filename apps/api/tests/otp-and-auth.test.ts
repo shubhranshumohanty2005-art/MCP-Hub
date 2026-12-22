@@ -223,6 +223,49 @@ describeMongo("Email OTP abuse cases & Firebase auth bootstrap", () => {
     expect(user2.role).toBe("admin");
   });
 
+  it("keeps verified non-ADMIN_EMAIL users as developer when ADMIN_EMAIL is set", async () => {
+    await close();
+    const ctx = createTestDeps();
+    ctx.deps.config.adminEmail = "mohantyshubhranshu2005@gmail.com";
+    const started = await startTestServer(createApiApp(ctx.deps));
+    baseUrl = started.baseUrl;
+    close = started.close;
+
+    ctx.auth.registerToken("verified-other", {
+      uid: "other-uid",
+      email: "someone-else@example.com",
+      email_verified: true,
+      firebase: { sign_in_provider: "google.com" },
+    });
+    ctx.auth.registerToken("unverified-owner", {
+      uid: "owner-uid",
+      email: "mohantyshubhranshu2005@gmail.com",
+      email_verified: false,
+      firebase: { sign_in_provider: "password" },
+    });
+    ctx.auth.registerToken("verified-owner", {
+      uid: "owner-uid",
+      email: "mohantyshubhranshu2005@gmail.com",
+      email_verified: true,
+      firebase: { sign_in_provider: "google.com" },
+    });
+
+    const otherRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { authorization: "Bearer verified-other" },
+    });
+    expect(((await otherRes.json()) as { role: string }).role).toBe("developer");
+
+    const unverifiedRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { authorization: "Bearer unverified-owner" },
+    });
+    expect(((await unverifiedRes.json()) as { role: string }).role).toBe("developer");
+
+    const verifiedRes = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      headers: { authorization: "Bearer verified-owner" },
+    });
+    expect(((await verifiedRes.json()) as { role: string }).role).toBe("admin");
+  });
+
   it("enforces per-IP rate limit on OTP request", async () => {
     await close();
     const ctx = createTestDeps();
