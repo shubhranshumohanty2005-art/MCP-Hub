@@ -295,7 +295,7 @@ export function PermissionGraphPage() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => navigate(`/servers/${String(selected.data.serverId)}`)}
+                onClick={() => navigate(`/app/servers/${String(selected.data.serverId)}`)}
               >
                 Open Server Detail
               </button>

@@ -123,7 +123,7 @@ export function ServerDetailPage() {
   return (
     <div className="stack-4">
       <div>
-        <Link to="/registry" className="row text-xs text-muted" style={{ display: "inline-flex" }}>
+        <Link to="/app/registry" className="row text-xs text-muted" style={{ display: "inline-flex" }}>
           <ArrowLeft size={13} aria-hidden="true" />
           Back to Registry
         </Link>

@@ -438,7 +438,7 @@ export function TracesAuditPage() {
                       <span style={{ fontWeight: 600 }}>{f.title}</span>
                       <span className="badge mono">{f.scanner}</span>
                     </div>
-                    <button type="button" className="btn btn-sm" onClick={() => navigate(`/servers/${f.serverId}`)}>
+                    <button type="button" className="btn btn-sm" onClick={() => navigate(`/app/servers/${f.serverId}`)}>
                       View Server
                     </button>
                   </div>
