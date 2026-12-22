@@ -13,7 +13,12 @@ import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 import { canManageAgents, canManageUsers } from "../../lib/roles";
 import { Modal } from "../../components/Modal";
-import { EmptyState, ErrorState, LoadingSkeleton, PermissionDenied } from "../../components/StatePanels";
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  PermissionDenied,
+} from "../../components/StatePanels";
 import { formatDateTime } from "../../lib/format";
 
 export function SettingsPage() {
@@ -49,7 +54,10 @@ export function SettingsPage() {
       await createAgent.mutateAsync({
         name: agentName.trim(),
         description: agentDesc.trim() || undefined,
-        tags: agentTags.split(",").map((t) => t.trim()).filter(Boolean),
+        tags: agentTags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
         rateLimitPerMin: Number(rateLimit) || 60,
       });
       setNewAgentOpen(false);
@@ -58,7 +66,11 @@ export function SettingsPage() {
       setAgentTags("");
       pushToast({ tone: "success", title: "Agent created" });
     } catch (err: unknown) {
-      pushToast({ tone: "error", title: "Failed to create agent", description: err instanceof Error ? err.message : "" });
+      pushToast({
+        tone: "error",
+        title: "Failed to create agent",
+        description: err instanceof Error ? err.message : "",
+      });
     }
   };
 
@@ -76,7 +88,11 @@ export function SettingsPage() {
       setRevealedKey(res);
       setCopiedKey(false);
     } catch (err: unknown) {
-      pushToast({ tone: "error", title: "Key generation failed", description: err instanceof Error ? err.message : "" });
+      pushToast({
+        tone: "error",
+        title: "Key generation failed",
+        description: err instanceof Error ? err.message : "",
+      });
     }
   };
 
@@ -93,9 +109,17 @@ export function SettingsPage() {
   const handleRevoke = async (agentId: string, keyId: string) => {
     try {
       await revokeKey.mutateAsync({ agentId, keyId });
-      pushToast({ tone: "warning", title: "API key revoked", description: "Immediate revocation enforced at proxy." });
+      pushToast({
+        tone: "warning",
+        title: "API key revoked",
+        description: "Immediate revocation enforced at proxy.",
+      });
     } catch (err: unknown) {
-      pushToast({ tone: "error", title: "Revocation failed", description: err instanceof Error ? err.message : "" });
+      pushToast({
+        tone: "error",
+        title: "Revocation failed",
+        description: err instanceof Error ? err.message : "",
+      });
     }
   };
 
@@ -150,7 +174,11 @@ export function SettingsPage() {
             description="Create an AI agent and issue a scoped API key to connect clients to the MCP Hub proxy."
             action={
               isAdmin ? (
-                <button type="button" className="btn btn-primary" onClick={() => setNewAgentOpen(true)}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={() => setNewAgentOpen(true)}
+                >
                   <Plus size={14} aria-hidden="true" />
                   Create Agent
                 </button>
@@ -169,7 +197,9 @@ export function SettingsPage() {
                         {tag}
                       </span>
                     ))}
-                    <span className="text-xs text-muted tabular-nums">{agent.rateLimitPerMin} req/min</span>
+                    <span className="text-xs text-muted tabular-nums">
+                      {agent.rateLimitPerMin} req/min
+                    </span>
                   </div>
                   {isAdmin ? (
                     <button
@@ -186,7 +216,9 @@ export function SettingsPage() {
                   ) : null}
                 </div>
 
-                {agent.description ? <p className="text-xs text-muted">{agent.description}</p> : null}
+                {agent.description ? (
+                  <p className="text-xs text-muted">{agent.description}</p>
+                ) : null}
 
                 {agent.apiKeys.length === 0 ? (
                   <p className="text-xs text-muted">No API keys issued yet.</p>
@@ -209,12 +241,18 @@ export function SettingsPage() {
                             <td style={{ fontWeight: 500 }}>{k.label}</td>
                             <td className="mono text-xs">{k.keyPrefix}…</td>
                             <td>
-                              <span className={`badge ${k.revoked ? "badge-critical" : "badge-safe"}`}>
+                              <span
+                                className={`badge ${k.revoked ? "badge-critical" : "badge-safe"}`}
+                              >
                                 {k.revoked ? "REVOKED" : "ACTIVE"}
                               </span>
                             </td>
-                            <td className="text-xs tabular-nums text-muted">{formatDateTime(k.expiresAt)}</td>
-                            <td className="text-xs tabular-nums text-muted">{formatDateTime(k.lastUsedAt)}</td>
+                            <td className="text-xs tabular-nums text-muted">
+                              {formatDateTime(k.expiresAt)}
+                            </td>
+                            <td className="text-xs tabular-nums text-muted">
+                              {formatDateTime(k.lastUsedAt)}
+                            </td>
                             {isAdmin ? (
                               <td style={{ textAlign: "right" }}>
                                 {!k.revoked ? (
@@ -273,8 +311,12 @@ export function SettingsPage() {
                         {u.emailVerified ? "VERIFIED" : "UNVERIFIED"}
                       </span>
                     </td>
-                    <td className="text-xs mono text-muted">{(u.authProviders ?? []).join(", ") || "—"}</td>
-                    <td className="text-xs tabular-nums text-muted">{formatDateTime(u.lastLoginAt)}</td>
+                    <td className="text-xs mono text-muted">
+                      {(u.authProviders ?? []).join(", ") || "—"}
+                    </td>
+                    <td className="text-xs tabular-nums text-muted">
+                      {formatDateTime(u.lastLoginAt)}
+                    </td>
                     <td>
                       <select
                         className="select"
@@ -311,30 +353,75 @@ export function SettingsPage() {
         onClose={() => setNewAgentOpen(false)}
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setNewAgentOpen(false)}>Cancel</button>
-            <button type="submit" form="create-agent-form" className="btn btn-primary" disabled={createAgent.isPending}>
+            <button type="button" className="btn" onClick={() => setNewAgentOpen(false)}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="create-agent-form"
+              className="btn btn-primary"
+              disabled={createAgent.isPending}
+            >
               {createAgent.isPending ? "Creating…" : "Create Agent"}
             </button>
           </>
         }
       >
-        <form id="create-agent-form" className="stack-3" onSubmit={(e) => void handleCreateAgent(e)}>
+        <form
+          id="create-agent-form"
+          className="stack-3"
+          onSubmit={(e) => void handleCreateAgent(e)}
+        >
           <div className="field">
-            <label className="field-label" htmlFor="ag-name">Agent Name *</label>
-            <input id="ag-name" className="input" required value={agentName} onChange={(e) => setAgentName(e.target.value)} placeholder="finance-agent" />
+            <label className="field-label" htmlFor="ag-name">
+              Agent Name *
+            </label>
+            <input
+              id="ag-name"
+              className="input"
+              required
+              value={agentName}
+              onChange={(e) => setAgentName(e.target.value)}
+              placeholder="finance-agent"
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="ag-desc">Description</label>
-            <input id="ag-desc" className="input" value={agentDesc} onChange={(e) => setAgentDesc(e.target.value)} />
+            <label className="field-label" htmlFor="ag-desc">
+              Description
+            </label>
+            <input
+              id="ag-desc"
+              className="input"
+              value={agentDesc}
+              onChange={(e) => setAgentDesc(e.target.value)}
+            />
           </div>
           <div className="grid-2">
             <div className="field">
-              <label className="field-label" htmlFor="ag-tags">Tags (comma-separated)</label>
-              <input id="ag-tags" className="input mono" value={agentTags} onChange={(e) => setAgentTags(e.target.value)} placeholder="finance, restricted" />
+              <label className="field-label" htmlFor="ag-tags">
+                Tags (comma-separated)
+              </label>
+              <input
+                id="ag-tags"
+                className="input mono"
+                value={agentTags}
+                onChange={(e) => setAgentTags(e.target.value)}
+                placeholder="finance, restricted"
+              />
             </div>
             <div className="field">
-              <label className="field-label" htmlFor="ag-rate">Rate limit (req/min)</label>
-              <input id="ag-rate" type="number" min={1} max={6000} className="input mono tabular-nums" value={rateLimit} onChange={(e) => setRateLimit(Number(e.target.value))} />
+              <label className="field-label" htmlFor="ag-rate">
+                Rate limit (req/min)
+              </label>
+              <input
+                id="ag-rate"
+                type="number"
+                min={1}
+                max={6000}
+                className="input mono tabular-nums"
+                value={rateLimit}
+                onChange={(e) => setRateLimit(Number(e.target.value))}
+              />
             </div>
           </div>
         </form>
@@ -347,8 +434,15 @@ export function SettingsPage() {
         onClose={() => setKeyModalAgentId(null)}
         footer={
           <>
-            <button type="button" className="btn" onClick={() => setKeyModalAgentId(null)}>Cancel</button>
-            <button type="submit" form="create-key-form" className="btn btn-primary" disabled={createKey.isPending}>
+            <button type="button" className="btn" onClick={() => setKeyModalAgentId(null)}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="create-key-form"
+              className="btn btn-primary"
+              disabled={createKey.isPending}
+            >
               {createKey.isPending ? "Generating…" : "Generate Key"}
             </button>
           </>
@@ -356,12 +450,31 @@ export function SettingsPage() {
       >
         <form id="create-key-form" className="stack-3" onSubmit={(e) => void handleCreateKey(e)}>
           <div className="field">
-            <label className="field-label" htmlFor="key-label">Key Label *</label>
-            <input id="key-label" className="input" required value={keyLabel} onChange={(e) => setKeyLabel(e.target.value)} placeholder="prod-runner-1" />
+            <label className="field-label" htmlFor="key-label">
+              Key Label *
+            </label>
+            <input
+              id="key-label"
+              className="input"
+              required
+              value={keyLabel}
+              onChange={(e) => setKeyLabel(e.target.value)}
+              placeholder="prod-runner-1"
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="key-days">Expires In (days)</label>
-            <input id="key-days" type="number" min={1} max={365} className="input mono tabular-nums" value={keyDays} onChange={(e) => setKeyDays(Number(e.target.value))} />
+            <label className="field-label" htmlFor="key-days">
+              Expires In (days)
+            </label>
+            <input
+              id="key-days"
+              type="number"
+              min={1}
+              max={365}
+              className="input mono tabular-nums"
+              value={keyDays}
+              onChange={(e) => setKeyDays(Number(e.target.value))}
+            />
           </div>
         </form>
       </Modal>
@@ -382,15 +495,24 @@ export function SettingsPage() {
             <div className="callout warning" role="alert">
               <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
               <div>
-                <strong>Shown once only.</strong> MCP Hub stores only the HMAC-SHA256 hash of this key. You will not be able to view it again after closing this dialog.
+                <strong>Shown once only.</strong> MCP Hub stores only the HMAC-SHA256 hash of this
+                key. You will not be able to view it again after closing this dialog.
               </div>
             </div>
             <div className="card-raised row-between" style={{ gap: 8 }}>
-              <code className="text-mono-sm" style={{ wordBreak: "break-all" }} data-testid="revealed-api-key">
+              <code
+                className="text-mono-sm"
+                style={{ wordBreak: "break-all" }}
+                data-testid="revealed-api-key"
+              >
                 {revealedKey.rawKey}
               </code>
               <button type="button" className="btn btn-sm" onClick={() => void handleCopyKey()}>
-                {copiedKey ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                {copiedKey ? (
+                  <Check size={13} aria-hidden="true" />
+                ) : (
+                  <Copy size={13} aria-hidden="true" />
+                )}
                 {copiedKey ? "Copied" : "Copy"}
               </button>
             </div>

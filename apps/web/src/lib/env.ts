@@ -28,7 +28,11 @@ function stripTrailingSlashes(value: string): string {
   return value.slice(0, end);
 }
 
-function pick(runtimeValue: string | undefined, buildValue: string | undefined, fallback: string): string {
+function pick(
+  runtimeValue: string | undefined,
+  buildValue: string | undefined,
+  fallback: string,
+): string {
   if (runtimeValue !== undefined && runtimeValue !== "") return runtimeValue;
   if (buildValue !== undefined && buildValue !== "") return buildValue;
   return fallback;
@@ -50,7 +54,8 @@ export const env = {
   },
   // Strictly opt-in and off by default; never ships fake data in production bundles.
   enableDevMocks:
-    import.meta.env.DEV && pick(runtime.enableDevMocks, import.meta.env.VITE_ENABLE_DEV_MOCKS, "false") === "true",
+    import.meta.env.DEV &&
+    pick(runtime.enableDevMocks, import.meta.env.VITE_ENABLE_DEV_MOCKS, "false") === "true",
 } as const;
 
 export const isFirebaseConfigured = Boolean(

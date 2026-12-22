@@ -23,9 +23,11 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
   const [sourceUrl, setSourceUrl] = useState("");
   const [upstreamUrl, setUpstreamUrl] = useState("");
   const [tags, setTags] = useState("");
-  const [manifestJson, setManifestJson] = useState("{\n  \"tools\": []\n}");
+  const [manifestJson, setManifestJson] = useState('{\n  "tools": []\n}');
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<{ serverId: string; scanId: string; name: string } | null>(null);
+  const [created, setCreated] = useState<{ serverId: string; scanId: string; name: string } | null>(
+    null,
+  );
 
   const liveScan = created ? scanProgressById.get(created.scanId) : undefined;
 
@@ -156,7 +158,8 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
           <div className="callout success">
             <CheckCircle2 size={16} style={{ flexShrink: 0, marginTop: 1 }} aria-hidden="true" />
             <div>
-              <strong>{created.name}</strong> has been registered in quarantine and queued for automated scanning.
+              <strong>{created.name}</strong> has been registered in quarantine and queued for
+              automated scanning.
             </div>
           </div>
 
@@ -169,8 +172,17 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
               <ScanStatusBadge status={liveScan?.status ?? "queued"} />
             </div>
 
-            <div className="progress-track" role="progressbar" aria-valuenow={liveScan?.progress ?? 5} aria-valuemin={0} aria-valuemax={100}>
-              <div className="progress-fill" style={{ width: `${Math.max(4, liveScan?.progress ?? 5)}%` }} />
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={liveScan?.progress ?? 5}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div
+                className="progress-fill"
+                style={{ width: `${Math.max(4, liveScan?.progress ?? 5)}%` }}
+              />
             </div>
 
             <div className="row-between text-xs text-muted">
@@ -290,7 +302,8 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
                 onChange={(e) => setSourceUrl(e.target.value)}
               />
               <span className="field-hint">
-                SSRF-protected: private IPs, loopback, and metadata endpoints are rejected by the API.
+                SSRF-protected: private IPs, loopback, and metadata endpoints are rejected by the
+                API.
               </span>
             </div>
           ) : (

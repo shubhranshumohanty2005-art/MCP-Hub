@@ -1,4 +1,12 @@
-import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { env } from "../lib/env";
 import { getFreshIdToken } from "../lib/firebase";
@@ -37,7 +45,8 @@ export interface ScanProgressEvent {
   riskTier?: "safe" | "low" | "medium" | "high" | "critical";
 }
 
-export type WsConnectionState = "disconnected" | "connecting" | "connected" | "reconnecting" | "auth_error";
+export type WsConnectionState =
+  "disconnected" | "connecting" | "connected" | "reconnecting" | "auth_error";
 
 interface HubEventsContextValue {
   connectionState: WsConnectionState;
@@ -58,7 +67,9 @@ const HubEventsContext = createContext<HubEventsContextValue>({
 function isHubEvent(data: unknown): data is HubEvent {
   if (!data || typeof data !== "object") return false;
   const obj = data as Record<string, unknown>;
-  return typeof obj.type === "string" && typeof obj.eventId === "string" && obj.payload !== undefined;
+  return (
+    typeof obj.type === "string" && typeof obj.eventId === "string" && obj.payload !== undefined
+  );
 }
 
 export function HubEventsProvider({ children }: { children: ReactNode }) {
@@ -67,8 +78,12 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
 
   const [connectionState, setConnectionState] = useState<WsConnectionState>("disconnected");
-  const [scanProgressById, setScanProgressById] = useState<Map<string, ScanProgressEvent>>(new Map());
-  const [scanProgressByServerId, setScanProgressByServerId] = useState<Map<string, ScanProgressEvent>>(new Map());
+  const [scanProgressById, setScanProgressById] = useState<Map<string, ScanProgressEvent>>(
+    new Map(),
+  );
+  const [scanProgressByServerId, setScanProgressByServerId] = useState<
+    Map<string, ScanProgressEvent>
+  >(new Map());
   const [recentEvents, setRecentEvents] = useState<HubEvent[]>([]);
   const [lastEventAt, setLastEventAt] = useState<string | null>(null);
 
@@ -148,7 +163,9 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
               pushToast({
                 tone: sp.status === "completed" ? "success" : "error",
                 title: sp.status === "completed" ? "Scan completed" : `Scan ${sp.status}`,
-                description: sp.riskTier ? `Stage: ${sp.stage} · Risk tier: ${sp.riskTier.toUpperCase()}` : sp.message,
+                description: sp.riskTier
+                  ? `Stage: ${sp.stage} · Risk tier: ${sp.riskTier.toUpperCase()}`
+                  : sp.message,
               });
             }
             break;

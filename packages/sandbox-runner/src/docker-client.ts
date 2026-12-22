@@ -38,7 +38,12 @@ export function resolveDockerConnection(dockerHost?: string): DockerConnectionCo
   }
   if (raw.startsWith("npipe://")) {
     const stripped = raw.slice("npipe://".length).replaceAll("/", "\\");
-    return { kind: "socket", socketPath: stripped.startsWith("\\\\.\\") ? stripped : `\\\\.\\${stripped.replace(/^\\+/, "")}` };
+    return {
+      kind: "socket",
+      socketPath: stripped.startsWith("\\\\.\\")
+        ? stripped
+        : `\\\\.\\${stripped.replace(/^\\+/, "")}`,
+    };
   }
   if (raw.startsWith("tcp://") || raw.startsWith("http://") || raw.startsWith("https://")) {
     const normalized = raw.startsWith("tcp://") ? `http://${raw.slice("tcp://".length)}` : raw;
@@ -60,7 +65,10 @@ export function resolveDockerConnection(dockerHost?: string): DockerConnectionCo
  *   header = [streamType (1B), 0, 0, 0, payloadSize (4B big-endian)]
  *   streamType: 0 = stdin, 1 = stdout, 2 = stderr
  */
-export function createDockerDemuxer(stdout: PassThrough, stderr: PassThrough): {
+export function createDockerDemuxer(
+  stdout: PassThrough,
+  stderr: PassThrough,
+): {
   push(chunk: Buffer): void;
   end(): void;
 } {
@@ -127,7 +135,11 @@ export class DockerEngineClient {
     return this.config;
   }
 
-  private requestOptions(method: string, apiPath: string, headers?: Record<string, string>): http.RequestOptions {
+  private requestOptions(
+    method: string,
+    apiPath: string,
+    headers?: Record<string, string>,
+  ): http.RequestOptions {
     const fullPath = apiPath.startsWith("/v") ? apiPath : `/${this.apiVersion}${apiPath}`;
     const baseHeaders: Record<string, string> = {
       Host: "docker",
@@ -165,7 +177,8 @@ export class DockerEngineClient {
       }
 
       const opts = this.requestOptions(method, apiPath, headers);
-      const transport = this.config.kind === "http" && this.config.protocol === "https:" ? https : http;
+      const transport =
+        this.config.kind === "http" && this.config.protocol === "https:" ? https : http;
       const req = transport.request(opts, (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -179,7 +192,9 @@ export class DockerEngineClient {
       });
 
       req.setTimeout(timeoutMs, () => {
-        req.destroy(new Error(`Docker API request timed out after ${timeoutMs}ms: ${method} ${apiPath}`));
+        req.destroy(
+          new Error(`Docker API request timed out after ${timeoutMs}ms: ${method} ${apiPath}`),
+        );
       });
       req.on("error", reject);
 
@@ -190,7 +205,12 @@ export class DockerEngineClient {
     });
   }
 
-  public async json<T>(method: string, apiPath: string, body?: unknown, timeoutMs = 15_000): Promise<T> {
+  public async json<T>(
+    method: string,
+    apiPath: string,
+    body?: unknown,
+    timeoutMs = 15_000,
+  ): Promise<T> {
     const res = await this.request(method, apiPath, body, timeoutMs);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw new DockerApiError(
@@ -209,7 +229,8 @@ export class DockerEngineClient {
         Connection: "Upgrade",
         Upgrade: "tcp",
       });
-      const transport = this.config.kind === "http" && this.config.protocol === "https:" ? https : http;
+      const transport =
+        this.config.kind === "http" && this.config.protocol === "https:" ? https : http;
       const req = transport.request(opts);
 
       const stdout = new PassThrough();

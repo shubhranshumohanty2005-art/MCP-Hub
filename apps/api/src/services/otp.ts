@@ -77,7 +77,9 @@ export function createOtpService(deps: OtpServiceDeps): OtpService {
 
       if (!deps.mailer.configured) {
         deps.metrics.otpEventsTotal.inc({ event: "request", outcome: "smtp_missing" });
-        deps.logger.error("otp_request_smtp_unconfigured", { emailDomain: email.split("@")[1] ?? "" });
+        deps.logger.error("otp_request_smtp_unconfigured", {
+          emailDomain: email.split("@")[1] ?? "",
+        });
         throw new ApiError(
           503,
           "SMTP_NOT_CONFIGURED",
@@ -149,7 +151,11 @@ export function createOtpService(deps: OtpServiceDeps): OtpService {
       const storedDigest = await redis.get(otpCodeKey(email));
       if (!storedDigest) {
         deps.metrics.otpEventsTotal.inc({ event: "verify", outcome: "missing_or_expired" });
-        throw new ApiError(401, "OTP_INVALID_OR_EXPIRED", "Verification code is invalid or has expired");
+        throw new ApiError(
+          401,
+          "OTP_INVALID_OR_EXPIRED",
+          "Verification code is invalid or has expired",
+        );
       }
 
       const attempts = await redis.incr(otpAttemptsKey(email));
@@ -179,7 +185,11 @@ export function createOtpService(deps: OtpServiceDeps): OtpService {
           );
         }
         deps.metrics.otpEventsTotal.inc({ event: "verify", outcome: "wrong_code" });
-        throw new ApiError(401, "OTP_INVALID_OR_EXPIRED", "Verification code is invalid or has expired");
+        throw new ApiError(
+          401,
+          "OTP_INVALID_OR_EXPIRED",
+          "Verification code is invalid or has expired",
+        );
       }
 
       // Single-use atomic consume: only one concurrent caller can win
@@ -187,7 +197,11 @@ export function createOtpService(deps: OtpServiceDeps): OtpService {
       await redis.del(otpAttemptsKey(email));
       if (!consumed) {
         deps.metrics.otpEventsTotal.inc({ event: "verify", outcome: "replay_blocked" });
-        throw new ApiError(401, "OTP_INVALID_OR_EXPIRED", "Verification code is invalid or has expired");
+        throw new ApiError(
+          401,
+          "OTP_INVALID_OR_EXPIRED",
+          "Verification code is invalid or has expired",
+        );
       }
 
       deps.metrics.otpEventsTotal.inc({ event: "verify", outcome: "success" });

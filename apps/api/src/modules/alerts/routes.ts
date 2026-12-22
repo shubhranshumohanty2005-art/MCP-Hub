@@ -5,7 +5,12 @@ import { AlertStatusSchema, PaginationQuerySchema, SeveritySchema } from "@mcphu
 import type { AppDeps } from "../../types/context.js";
 import { asyncHandler, ApiError } from "../../middleware/errorHandler.js";
 import { requireRole } from "../../middleware/rbac.js";
-import { assertObjectId, getParam, validateBody, validateQuery } from "../../middleware/validate.js";
+import {
+  assertObjectId,
+  getParam,
+  validateBody,
+  validateQuery,
+} from "../../middleware/validate.js";
 import { safeAppendAuditLog } from "../../services/audit.js";
 import { serializeAlert } from "../../services/serializers.js";
 

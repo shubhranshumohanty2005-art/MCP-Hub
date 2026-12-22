@@ -1,13 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  Ban,
-  Clock,
-  Server,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Ban, Clock, Server, ShieldAlert } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -42,7 +35,9 @@ export function DashboardPage() {
         <div className="page-header">
           <div>
             <h1 className="page-title">Security Overview</h1>
-            <p className="page-header-subtitle">Real-time posture across registered MCP servers, policy blocks, and OWASP LLM Top 10.</p>
+            <p className="page-header-subtitle">
+              Real-time posture across registered MCP servers, policy blocks, and OWASP LLM Top 10.
+            </p>
           </div>
         </div>
         <LoadingSkeleton variant="dashboard" />
@@ -78,7 +73,8 @@ export function DashboardPage() {
         <div>
           <h1 className="page-title">Security Overview</h1>
           <p className="page-header-subtitle">
-            Live posture across MCP servers, runtime policy enforcement, and OWASP LLM Top 10 (2025).
+            Live posture across MCP servers, runtime policy enforcement, and OWASP LLM Top 10
+            (2025).
           </p>
         </div>
 
@@ -107,19 +103,30 @@ export function DashboardPage() {
             <span>Registered Servers</span>
             <Server size={14} aria-hidden="true" />
           </span>
-          <span className="kpi-value">{data.totalServers ?? tierData.reduce((a, b) => a + b.count, 0)}</span>
+          <span className="kpi-value">
+            {data.totalServers ?? tierData.reduce((a, b) => a + b.count, 0)}
+          </span>
           <span className="kpi-meta row-between">
             <span>{data.approvedServers ?? 0} approved</span>
             <ArrowUpRight size={13} aria-hidden="true" />
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/app/traces?decision=block")}>
+        <button
+          type="button"
+          className="kpi-card"
+          onClick={() => navigate("/app/traces?decision=block")}
+        >
           <span className="kpi-label">
             <span>Blocked Calls</span>
             <Ban size={14} style={{ color: "var(--risk-critical)" }} aria-hidden="true" />
           </span>
-          <span className="kpi-value" style={{ color: (data.blockedCallsTotal ?? 0) > 0 ? "var(--risk-critical)" : undefined }}>
+          <span
+            className="kpi-value"
+            style={{
+              color: (data.blockedCallsTotal ?? 0) > 0 ? "var(--risk-critical)" : undefined,
+            }}
+          >
             {data.blockedCallsTotal ?? 0}
           </span>
           <span className="kpi-meta row-between">
@@ -128,12 +135,19 @@ export function DashboardPage() {
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/app/approvals?status=pending")}>
+        <button
+          type="button"
+          className="kpi-card"
+          onClick={() => navigate("/app/approvals?status=pending")}
+        >
           <span className="kpi-label">
             <span>Pending Approvals</span>
             <Clock size={14} style={{ color: "var(--risk-medium)" }} aria-hidden="true" />
           </span>
-          <span className="kpi-value" style={{ color: data.pendingApprovals > 0 ? "var(--risk-medium)" : undefined }}>
+          <span
+            className="kpi-value"
+            style={{ color: data.pendingApprovals > 0 ? "var(--risk-medium)" : undefined }}
+          >
             {data.pendingApprovals}
           </span>
           <span className="kpi-meta row-between">
@@ -142,12 +156,19 @@ export function DashboardPage() {
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/app/traces?tab=alerts&status=open")}>
+        <button
+          type="button"
+          className="kpi-card"
+          onClick={() => navigate("/app/traces?tab=alerts&status=open")}
+        >
           <span className="kpi-label">
             <span>Open Drift Alerts</span>
             <AlertTriangle size={14} style={{ color: "var(--risk-high)" }} aria-hidden="true" />
           </span>
-          <span className="kpi-value" style={{ color: data.openDriftAlerts > 0 ? "var(--risk-high)" : undefined }}>
+          <span
+            className="kpi-value"
+            style={{ color: data.openDriftAlerts > 0 ? "var(--risk-high)" : undefined }}
+          >
             {data.openDriftAlerts}
           </span>
           <span className="kpi-meta row-between">
@@ -167,7 +188,11 @@ export function DashboardPage() {
           <div style={{ width: "100%", height: 240 }}>
             <ResponsiveContainer>
               <BarChart data={tierData} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border-default)"
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="label"
                   tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
@@ -235,8 +260,15 @@ export function DashboardPage() {
           </div>
           <div style={{ width: "100%", height: 240 }}>
             <ResponsiveContainer>
-              <BarChart data={data.blockedCallsSeries} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
+              <BarChart
+                data={data.blockedCallsSeries}
+                margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border-default)"
+                  vertical={false}
+                />
                 <XAxis
                   dataKey="bucket"
                   tick={{ fill: "var(--text-muted)", fontSize: 11, fontFamily: "var(--font-mono)" }}
@@ -260,7 +292,12 @@ export function DashboardPage() {
                   }}
                 />
                 <Bar dataKey="allowed" stackId="calls" name="Allowed" fill="var(--risk-safe)" />
-                <Bar dataKey="needsApproval" stackId="calls" name="Needs Approval" fill="var(--risk-medium)" />
+                <Bar
+                  dataKey="needsApproval"
+                  stackId="calls"
+                  name="Needs Approval"
+                  fill="var(--risk-medium)"
+                />
                 <Bar
                   dataKey="blocked"
                   stackId="calls"
@@ -275,15 +312,39 @@ export function DashboardPage() {
           </div>
           <div className="row-wrap text-xs text-muted" style={{ marginTop: 12 }}>
             <span className="row">
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: "var(--risk-safe)", display: "inline-block" }} />
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 2,
+                  background: "var(--risk-safe)",
+                  display: "inline-block",
+                }}
+              />
               Allowed
             </span>
             <span className="row">
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: "var(--risk-medium)", display: "inline-block" }} />
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 2,
+                  background: "var(--risk-medium)",
+                  display: "inline-block",
+                }}
+              />
               Needs Approval
             </span>
             <span className="row">
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: "var(--risk-critical)", display: "inline-block" }} />
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: 2,
+                  background: "var(--risk-critical)",
+                  display: "inline-block",
+                }}
+              />
               Blocked
             </span>
           </div>
@@ -297,29 +358,44 @@ export function DashboardPage() {
             <ShieldAlert size={16} style={{ color: "var(--color-accent)" }} aria-hidden="true" />
             <h2 className="section-title">OWASP Top 10 for LLM Applications (2025)</h2>
           </div>
-          <span className="text-xs text-muted">Click any category to inspect matching findings</span>
+          <span className="text-xs text-muted">
+            Click any category to inspect matching findings
+          </span>
         </div>
 
         <div className="grid-owasp">
           {OWASP_LLM_LIST.map(({ code, title }) => {
             const count = owaspCounts.get(code) ?? 0;
             const activeTone =
-              count >= 5 ? "badge-critical" : count >= 2 ? "badge-high" : count >= 1 ? "badge-medium" : "badge-safe";
+              count >= 5
+                ? "badge-critical"
+                : count >= 2
+                  ? "badge-high"
+                  : count >= 1
+                    ? "badge-medium"
+                    : "badge-safe";
             return (
               <button
                 key={code}
                 type="button"
                 className="kpi-card"
                 style={{ padding: 12, gap: 6 }}
-                onClick={() => navigate(`/app/traces?tab=findings&owaspLlm=${encodeURIComponent(code)}`)}
+                onClick={() =>
+                  navigate(`/app/traces?tab=findings&owaspLlm=${encodeURIComponent(code)}`)
+                }
               >
                 <div className="row-between" style={{ width: "100%" }}>
-                  <span className="text-mono-sm" style={{ fontWeight: 600, color: "var(--color-accent)" }}>
+                  <span
+                    className="text-mono-sm"
+                    style={{ fontWeight: 600, color: "var(--color-accent)" }}
+                  >
                     {code}
                   </span>
                   <span className={`badge ${activeTone}`}>{count}</span>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
+                <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text-primary)" }}>
+                  {title}
+                </span>
               </button>
             );
           })}

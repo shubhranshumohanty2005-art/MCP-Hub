@@ -17,8 +17,18 @@ test.describe("Public Landing Page (/)", () => {
 
       // Hero & primary CTAs
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.getByRole("link", { name: /get started/i }).or(page.getByRole("button", { name: /get started/i })).first()).toBeVisible();
-      await expect(page.getByRole("link", { name: /view demo/i }).or(page.getByRole("button", { name: /view demo/i })).first()).toBeVisible();
+      await expect(
+        page
+          .getByRole("link", { name: /get started/i })
+          .or(page.getByRole("button", { name: /get started/i }))
+          .first(),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("link", { name: /view demo/i })
+          .or(page.getByRole("button", { name: /view demo/i }))
+          .first(),
+      ).toBeVisible();
 
       // Core narrative sections
       await expect(page.locator("main")).toBeVisible();
@@ -41,7 +51,9 @@ test.describe("Public Landing Page (/)", () => {
 
       // FAQ keyboard accordion: target visible FAQ trigger (ignore mobile nav menu button)
       const accordionTrigger = page
-        .locator('#faq button[aria-expanded], section:has-text("FAQ") button[aria-expanded], [aria-label*="FAQ" i] button[aria-expanded]')
+        .locator(
+          '#faq button[aria-expanded], section:has-text("FAQ") button[aria-expanded], [aria-label*="FAQ" i] button[aria-expanded]',
+        )
         .first();
       const detailsSummary = page
         .locator('section:has-text("FAQ") summary, details summary')

@@ -1,5 +1,10 @@
 import { ScanModel, ServerModel, ServerVersionModel, ToolModel } from "@mcphub/db";
-import { QUEUE_NAMES, StaticScanJobSchema, type DiffScanJob, type SandboxScanJob } from "@mcphub/shared";
+import {
+  QUEUE_NAMES,
+  StaticScanJobSchema,
+  type DiffScanJob,
+  type SandboxScanJob,
+} from "@mcphub/shared";
 import type { Queue } from "bullmq";
 import type { WorkerAiClient } from "../ai-client.js";
 import type { WorkerConfig } from "../config.js";
@@ -16,7 +21,10 @@ export interface StaticProcessorDeps {
   diffQueue: Queue<DiffScanJob>;
 }
 
-export async function processStaticScanJob(rawData: unknown, deps: StaticProcessorDeps): Promise<void> {
+export async function processStaticScanJob(
+  rawData: unknown,
+  deps: StaticProcessorDeps,
+): Promise<void> {
   const job = StaticScanJobSchema.parse(rawData);
   const startMs = Date.now();
 
@@ -47,8 +55,12 @@ export async function processStaticScanJob(rawData: unknown, deps: StaticProcess
 
   try {
     const [otherServers, otherTools] = await Promise.all([
-      ServerModel.find({ _id: { $ne: job.serverId } }, { slug: 1 }).limit(500).lean(),
-      ToolModel.find({ serverId: { $ne: job.serverId } }, { serverId: 1, name: 1 }).limit(1000).lean(),
+      ServerModel.find({ _id: { $ne: job.serverId } }, { slug: 1 })
+        .limit(500)
+        .lean(),
+      ToolModel.find({ serverId: { $ne: job.serverId } }, { serverId: 1, name: 1 })
+        .limit(1000)
+        .lean(),
     ]);
 
     const slugById = new Map(otherServers.map((s) => [String(s._id), s.slug]));

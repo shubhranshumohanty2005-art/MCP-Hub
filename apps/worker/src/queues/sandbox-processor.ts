@@ -13,7 +13,10 @@ export interface SandboxProcessorDeps {
   runner: SandboxRunner;
 }
 
-export async function processSandboxScanJob(rawData: unknown, deps: SandboxProcessorDeps): Promise<void> {
+export async function processSandboxScanJob(
+  rawData: unknown,
+  deps: SandboxProcessorDeps,
+): Promise<void> {
   const job = SandboxScanJobSchema.parse(rawData);
   const startMs = Date.now();
 
@@ -96,7 +99,9 @@ export async function processSandboxScanJob(rawData: unknown, deps: SandboxProce
       },
     );
 
-    sandboxRunsTotal.inc({ outcome: fuzzRes.timedOut ? "timeout" : hasCanaryExfil ? "canary_hit" : "ok" });
+    sandboxRunsTotal.inc({
+      outcome: fuzzRes.timedOut ? "timeout" : hasCanaryExfil ? "canary_hit" : "ok",
+    });
     scansTotal.inc({ scan_type: "sandbox", status: "completed" });
     scanDurationSeconds.observe({ scan_type: "sandbox" }, (Date.now() - startMs) / 1000);
 

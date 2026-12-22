@@ -161,9 +161,7 @@ export class FakeMailer implements Mailer {
   }
 
   public lastOtpFor(email: string): string | null {
-    const match = [...this.sent]
-      .reverse()
-      .find((m) => m.to.toLowerCase() === email.toLowerCase());
+    const match = [...this.sent].reverse().find((m) => m.to.toLowerCase() === email.toLowerCase());
     if (!match) return null;
     const codeMatch = /\b([0-9]{6})\b/.exec(match.text);
     return codeMatch?.[1] ?? null;

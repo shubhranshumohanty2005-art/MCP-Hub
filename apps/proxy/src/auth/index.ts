@@ -114,7 +114,8 @@ export async function authenticateAgentRequest(
       ok: false,
       code: "MISSING_API_KEY",
       httpStatus: 401,
-      message: "Missing agent API key (provide Authorization: Bearer mcphub_ak_... or X-MCP-API-Key).",
+      message:
+        "Missing agent API key (provide Authorization: Bearer mcphub_ak_... or X-MCP-API-Key).",
     };
   }
 

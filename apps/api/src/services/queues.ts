@@ -22,19 +22,34 @@ const DEFAULT_REMOVE_OPTIONS = {
   removeOnFail: { age: 604800, count: 1000 },
 };
 
-export function createBullMqProducer(redisUrl: string | undefined, logger: Logger): ScanQueueProducer {
+export function createBullMqProducer(
+  redisUrl: string | undefined,
+  logger: Logger,
+): ScanQueueProducer {
   if (!redisUrl) {
     logger.warn("REDIS_URL not configured; scan queue producer unavailable");
     return {
       configured: false,
       async enqueueStaticScan() {
-        throw new ApiError(503, "QUEUE_UNAVAILABLE", "Scan queue backend (Redis) is not configured");
+        throw new ApiError(
+          503,
+          "QUEUE_UNAVAILABLE",
+          "Scan queue backend (Redis) is not configured",
+        );
       },
       async enqueueSandboxScan() {
-        throw new ApiError(503, "QUEUE_UNAVAILABLE", "Scan queue backend (Redis) is not configured");
+        throw new ApiError(
+          503,
+          "QUEUE_UNAVAILABLE",
+          "Scan queue backend (Redis) is not configured",
+        );
       },
       async enqueueDiffScan() {
-        throw new ApiError(503, "QUEUE_UNAVAILABLE", "Scan queue backend (Redis) is not configured");
+        throw new ApiError(
+          503,
+          "QUEUE_UNAVAILABLE",
+          "Scan queue backend (Redis) is not configured",
+        );
       },
       async close() {
         return;

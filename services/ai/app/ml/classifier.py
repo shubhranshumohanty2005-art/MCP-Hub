@@ -268,9 +268,7 @@ class PoisonClassifier:
                 ml_prob = ml_probs[idx]
                 if self._mode == "distilbert":
                     final_score = (
-                        max(ml_prob, signal_score)
-                        if signal_score >= 0.70
-                        else 0.75 * ml_prob + 0.25 * signal_score
+                        max(ml_prob, signal_score) if signal_score >= 0.70 else 0.75 * ml_prob + 0.25 * signal_score
                     )
                 else:
                     # For baseline TF-IDF + LogReg, blend ML score with high-precision Unicode/injection signals

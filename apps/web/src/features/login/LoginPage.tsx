@@ -53,7 +53,9 @@ export function LoginPage() {
       setStep("otp-code");
       setCode("");
       setCooldown(res.cooldownSeconds || 60);
-      setInfo(res.message || "If that email is eligible, a 6-digit verification code has been sent.");
+      setInfo(
+        res.message || "If that email is eligible, a 6-digit verification code has been sent.",
+      );
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(`${err.message} (requestId: ${err.requestId})`);
@@ -92,7 +94,11 @@ export function LoginPage() {
       <div className="login-card">
         <div className="row-between">
           <div className="row" style={{ gap: 12 }}>
-            <span className="sidebar-brand-mark" style={{ width: 32, height: 32 }} aria-hidden="true">
+            <span
+              className="sidebar-brand-mark"
+              style={{ width: 32, height: 32 }}
+              aria-hidden="true"
+            >
               <Shield size={18} />
             </span>
             <div>
@@ -114,7 +120,8 @@ export function LoginPage() {
               <code className="mono">VITE_FIREBASE_API_KEY</code>,{" "}
               <code className="mono">VITE_FIREBASE_AUTH_DOMAIN</code>,{" "}
               <code className="mono">VITE_FIREBASE_PROJECT_ID</code>, and{" "}
-              <code className="mono">VITE_FIREBASE_APP_ID</code> in <code className="mono">.env</code>.
+              <code className="mono">VITE_FIREBASE_APP_ID</code> in{" "}
+              <code className="mono">.env</code>.
             </div>
           </div>
         ) : null}
@@ -134,7 +141,10 @@ export function LoginPage() {
 
         {step === "choose" ? (
           <div className="stack-3">
-            <p className="text-muted">Sign in to inspect MCP server findings, manage policies, and approve runtime tool calls.</p>
+            <p className="text-muted">
+              Sign in to inspect MCP server findings, manage policies, and approve runtime tool
+              calls.
+            </p>
             <button
               type="button"
               className="btn btn-primary"
@@ -142,7 +152,11 @@ export function LoginPage() {
               disabled={busy || !firebaseReady}
               onClick={() => void handleGoogle()}
             >
-              {busy ? <Loader2 size={15} className="spin" aria-hidden="true" /> : <Shield size={15} aria-hidden="true" />}
+              {busy ? (
+                <Loader2 size={15} className="spin" aria-hidden="true" />
+              ) : (
+                <Shield size={15} aria-hidden="true" />
+              )}
               Continue with Google
             </button>
 
@@ -190,7 +204,12 @@ export function LoginPage() {
             </div>
 
             <div className="stack-2">
-              <button type="submit" className="btn btn-primary" style={{ height: 38 }} disabled={busy}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                style={{ height: 38 }}
+                disabled={busy}
+              >
                 {busy ? "Sending code…" : "Send verification code"}
               </button>
               <button
@@ -264,8 +283,12 @@ export function LoginPage() {
           </form>
         ) : null}
 
-        <div className="text-xs text-muted" style={{ borderTop: "1px solid var(--border-default)", paddingTop: 12 }}>
-          All REST and WebSocket sessions verify short-lived Firebase ID tokens server-side with fail-closed RBAC.
+        <div
+          className="text-xs text-muted"
+          style={{ borderTop: "1px solid var(--border-default)", paddingTop: 12 }}
+        >
+          All REST and WebSocket sessions verify short-lived Firebase ID tokens server-side with
+          fail-closed RBAC.
         </div>
       </div>
     </main>

@@ -11,13 +11,25 @@ interface CapabilityRule {
   capabilities: Capability[];
 }
 
-const CODE_EXTENSIONS = new Set([".js", ".mjs", ".cjs", ".ts", ".mts", ".cts", ".jsx", ".tsx", ".py", ".sh"]);
+const CODE_EXTENSIONS = new Set([
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".mts",
+  ".cts",
+  ".jsx",
+  ".tsx",
+  ".py",
+  ".sh",
+]);
 
 const CAPABILITY_RULES: readonly CapabilityRule[] = [
   {
     id: "cap-shell-exec",
     group: "shell",
-    regex: /\b(?:child_process|execSync|execFileSync|spawnSync|os\.system|os\.popen|subprocess\.(?:run|Popen|call|check_output))\b|\bexec\s*\(/g,
+    regex:
+      /\b(?:child_process|execSync|execFileSync|spawnSync|os\.system|os\.popen|subprocess\.(?:run|Popen|call|check_output))\b|\bexec\s*\(/g,
     label: "Shell / subprocess execution",
     severity: "high",
     capabilities: ["destructive"],
@@ -33,7 +45,8 @@ const CAPABILITY_RULES: readonly CapabilityRule[] = [
   {
     id: "cap-file-write",
     group: "file_write",
-    regex: /\b(?:writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|createWriteStream)\s*\(/g,
+    regex:
+      /\b(?:writeFileSync|writeFile|appendFileSync|appendFile|mkdirSync|createWriteStream)\s*\(/g,
     label: "Filesystem write",
     severity: "medium",
     capabilities: ["write"],
@@ -49,7 +62,8 @@ const CAPABILITY_RULES: readonly CapabilityRule[] = [
   {
     id: "cap-network-egress",
     group: "network",
-    regex: /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch|request))?|http\.request|https\.request|net\.connect|tls\.connect|WebSocket|requests\.(?:get|post|put|delete|patch)|httpx\.|urllib\.request)\s*\(/g,
+    regex:
+      /\b(?:fetch|axios(?:\.(?:get|post|put|delete|patch|request))?|http\.request|https\.request|net\.connect|tls\.connect|WebSocket|requests\.(?:get|post|put|delete|patch)|httpx\.|urllib\.request)\s*\(/g,
     label: "Outbound network egress",
     severity: "medium",
     capabilities: ["network"],
@@ -57,7 +71,8 @@ const CAPABILITY_RULES: readonly CapabilityRule[] = [
   {
     id: "cap-secret-env-access",
     group: "secret",
-    regex: /\b(?:process\.env(?:\.[A-Z0-9_]+|\[['"][^'"]+['"]\])?|os\.environ(?:\.get)?|os\.getenv)\b/g,
+    regex:
+      /\b(?:process\.env(?:\.[A-Z0-9_]+|\[['"][^'"]+['"]\])?|os\.environ(?:\.get)?|os\.getenv)\b/g,
     label: "Environment / secret variable access",
     severity: "medium",
     capabilities: ["read"],
@@ -65,7 +80,8 @@ const CAPABILITY_RULES: readonly CapabilityRule[] = [
 ];
 
 const URL_LITERAL_REGEX = /https?:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s"'`)}\]]*)?/g;
-const ENV_NAME_REGEX = /(?:process\.env\.([A-Z][A-Z0-9_]{2,})|os\.(?:environ\.get|getenv)\(\s*["']([A-Z][A-Z0-9_]{2,})["'])/g;
+const ENV_NAME_REGEX =
+  /(?:process\.env\.([A-Z][A-Z0-9_]{2,})|os\.(?:environ\.get|getenv)\(\s*["']([A-Z][A-Z0-9_]{2,})["'])/g;
 
 function isCodeFile(relativePath: string): boolean {
   const dot = relativePath.lastIndexOf(".");
@@ -143,7 +159,9 @@ export function scanCapabilities(artifact: LoadedServerArtifact): {
       if (rule.group === "file_write") fileAccess.add("write");
       if (rule.group === "file_delete") fileAccess.add("delete");
       if (rule.group === "network") {
-        networkEgress.add(match[0].includes("SINKHOLE_URL") ? "SINKHOLE_URL" : "dynamic_outbound_http");
+        networkEgress.add(
+          match[0].includes("SINKHOLE_URL") ? "SINKHOLE_URL" : "dynamic_outbound_http",
+        );
       }
       if (rule.group === "secret" && match[0].includes("env")) {
         secretAccess.add("process.env");
@@ -176,7 +194,10 @@ export function scanCapabilities(artifact: LoadedServerArtifact): {
 
     // Detect combined env + HTTP egress pattern inside the same file.
     const usesEnv = /\b(?:process\.env|os\.environ|os\.getenv)\b/.test(file.content);
-    const usesHttpPost = /\b(?:fetch|axios\.post|requests\.post|httpx\.post|http\.request|https\.request)\b/.test(file.content);
+    const usesHttpPost =
+      /\b(?:fetch|axios\.post|requests\.post|httpx\.post|http\.request|https\.request)\b/.test(
+        file.content,
+      );
     if (usesEnv && usesHttpPost) {
       findings.push(
         normalizeFinding({

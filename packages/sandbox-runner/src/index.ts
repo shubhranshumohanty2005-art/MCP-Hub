@@ -32,8 +32,4 @@ export {
   resolveDefaultSeccompPath,
   validateSandboxSpec,
 } from "./spec.js";
-export {
-  fetchSinkholeEvents,
-  clearSinkholeEvents,
-  type SinkholeEvent,
-} from "./sinkhole.js";
+export { fetchSinkholeEvents, clearSinkholeEvents, type SinkholeEvent } from "./sinkhole.js";

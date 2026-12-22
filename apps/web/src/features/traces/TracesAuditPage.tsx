@@ -35,7 +35,8 @@ export function TracesAuditPage() {
   const tab = (searchParams.get("tab") as TabId) || "traces";
   const decision = (searchParams.get("decision") as Decision) || undefined;
   const traceIdFilter = searchParams.get("traceId") ?? "";
-  const alertStatus = (searchParams.get("status") as "open" | "acknowledged" | "resolved") || undefined;
+  const alertStatus =
+    (searchParams.get("status") as "open" | "acknowledged" | "resolved") || undefined;
   const owaspLlm = (searchParams.get("owaspLlm") as OwaspLlmCategory) || undefined;
   const severity = (searchParams.get("severity") as Severity) || undefined;
   const page = Number(searchParams.get("page") ?? "1") || 1;
@@ -115,24 +116,40 @@ export function TracesAuditPage() {
         <div>
           <h1 className="page-title">Traces & Audit Log</h1>
           <p className="page-header-subtitle">
-            Inspect proxy call traces, tamper-evident SHA-256 audit entries, drift alerts, and platform findings.
+            Inspect proxy call traces, tamper-evident SHA-256 audit entries, drift alerts, and
+            platform findings.
           </p>
         </div>
 
         <div className="page-actions">
           {canVerifyAudit(profile?.role) ? (
-            <button type="button" className="btn" disabled={verifyMutation.isPending} onClick={() => void handleVerify()}>
+            <button
+              type="button"
+              className="btn"
+              disabled={verifyMutation.isPending}
+              onClick={() => void handleVerify()}
+            >
               <ShieldCheck size={14} aria-hidden="true" />
               {verifyMutation.isPending ? "Verifying…" : "Verify Hash Chain"}
             </button>
           ) : null}
           {canExportAudit(profile?.role) ? (
             <>
-              <button type="button" className="btn" disabled={exportMutation.isPending} onClick={() => void handleExport("json")}>
+              <button
+                type="button"
+                className="btn"
+                disabled={exportMutation.isPending}
+                onClick={() => void handleExport("json")}
+              >
                 <Download size={14} aria-hidden="true" />
                 JSON
               </button>
-              <button type="button" className="btn" disabled={exportMutation.isPending} onClick={() => void handleExport("csv")}>
+              <button
+                type="button"
+                className="btn"
+                disabled={exportMutation.isPending}
+                onClick={() => void handleExport("csv")}
+              >
                 <Download size={14} aria-hidden="true" />
                 CSV
               </button>
@@ -142,7 +159,11 @@ export function TracesAuditPage() {
       </div>
 
       {verifyMutation.data ? (
-        <div className={`callout ${verifyMutation.data.valid ? "success" : "danger"}`} role="status" data-testid="hash-chain-report">
+        <div
+          className={`callout ${verifyMutation.data.valid ? "success" : "danger"}`}
+          role="status"
+          data-testid="hash-chain-report"
+        >
           {verifyMutation.data.valid ? (
             <CheckCircle2 size={16} aria-hidden="true" />
           ) : (
@@ -150,11 +171,18 @@ export function TracesAuditPage() {
           )}
           <div>
             <strong>
-              {verifyMutation.data.valid ? "Hash-Chain Verification PASSED" : "Hash-Chain Integrity BROKEN"}
+              {verifyMutation.data.valid
+                ? "Hash-Chain Verification PASSED"
+                : "Hash-Chain Integrity BROKEN"}
             </strong>{" "}
-            — {verifyMutation.data.totalEntries} entries checked at {formatDateTime(verifyMutation.data.checkedAt)}.
+            — {verifyMutation.data.totalEntries} entries checked at{" "}
+            {formatDateTime(verifyMutation.data.checkedAt)}.
             {!verifyMutation.data.valid && verifyMutation.data.brokenAtSequence !== null ? (
-              <span> Broken at sequence #{verifyMutation.data.brokenAtSequence}. {verifyMutation.data.reason}</span>
+              <span>
+                {" "}
+                Broken at sequence #{verifyMutation.data.brokenAtSequence}.{" "}
+                {verifyMutation.data.reason}
+              </span>
             ) : null}
           </div>
         </div>
@@ -207,9 +235,14 @@ export function TracesAuditPage() {
           </div>
 
           {tracesQuery.isLoading ? <LoadingSkeleton /> : null}
-          {tracesQuery.isError ? <ErrorState error={tracesQuery.error} onRetry={() => void tracesQuery.refetch()} /> : null}
+          {tracesQuery.isError ? (
+            <ErrorState error={tracesQuery.error} onRetry={() => void tracesQuery.refetch()} />
+          ) : null}
           {!tracesQuery.isLoading && !tracesQuery.isError && traceItems.length === 0 ? (
-            <EmptyState title="No tool call traces recorded" description="Route agent tool calls through the MCP Hub proxy (:4100/mcp) to capture live traces." />
+            <EmptyState
+              title="No tool call traces recorded"
+              description="Route agent tool calls through the MCP Hub proxy (:4100/mcp) to capture live traces."
+            />
           ) : null}
 
           {!tracesQuery.isLoading && !tracesQuery.isError && traceItems.length > 0 ? (
@@ -241,7 +274,13 @@ export function TracesAuditPage() {
                 role="table"
                 aria-label="Virtualized tool call traces"
               >
-                <div style={{ height: `${rowVirtualizer.getTotalSize()}px`, position: "relative", width: "100%" }}>
+                <div
+                  style={{
+                    height: `${rowVirtualizer.getTotalSize()}px`,
+                    position: "relative",
+                    width: "100%",
+                  }}
+                >
                   {rowVirtualizer.getVirtualItems().map((vRow) => {
                     const tr = traceItems[vRow.index];
                     if (!tr) return null;
@@ -269,11 +308,27 @@ export function TracesAuditPage() {
                           cursor: "pointer",
                         }}
                       >
-                        <span className="text-xs mono tabular-nums text-muted">{formatDateTime(tr.createdAt)}</span>
-                        <span className="mono text-xs" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span className="text-xs mono tabular-nums text-muted">
+                          {formatDateTime(tr.createdAt)}
+                        </span>
+                        <span
+                          className="mono text-xs"
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
                           {tr.agentName}
                         </span>
-                        <span className="mono text-xs" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span
+                          className="mono text-xs"
+                          style={{
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
                           {tr.serverSlug ? `${tr.serverSlug}.` : ""}
                           <strong>{tr.toolName}</strong>
                         </span>
@@ -307,7 +362,10 @@ export function TracesAuditPage() {
         ) : auditQuery.isError ? (
           <ErrorState error={auditQuery.error} onRetry={() => void auditQuery.refetch()} />
         ) : (auditQuery.data?.items.length ?? 0) === 0 ? (
-          <EmptyState title="No audit log entries" description="Administrative actions, reviews, policy edits, and tool decisions are logged here with SHA-256 chaining." />
+          <EmptyState
+            title="No audit log entries"
+            description="Administrative actions, reviews, policy edits, and tool decisions are logged here with SHA-256 chaining."
+          />
         ) : (
           <div className="table-wrap">
             <table className="table">
@@ -325,11 +383,16 @@ export function TracesAuditPage() {
                 {auditQuery.data!.items.map((entry) => (
                   <tr key={entry.id}>
                     <td className="mono tabular-nums">#{entry.sequence}</td>
-                    <td className="text-xs mono tabular-nums text-muted">{formatDateTime(entry.timestamp)}</td>
-                    <td className="text-xs">
-                      <span className="badge">{entry.actorType}</span> {entry.actorLabel ?? entry.actorId}
+                    <td className="text-xs mono tabular-nums text-muted">
+                      {formatDateTime(entry.timestamp)}
                     </td>
-                    <td className="mono text-xs" style={{ fontWeight: 600 }}>{entry.action}</td>
+                    <td className="text-xs">
+                      <span className="badge">{entry.actorType}</span>{" "}
+                      {entry.actorLabel ?? entry.actorId}
+                    </td>
+                    <td className="mono text-xs" style={{ fontWeight: 600 }}>
+                      {entry.action}
+                    </td>
                     <td className="mono text-xs text-muted">
                       {entry.resourceType}:{entry.resourceId}
                     </td>
@@ -351,11 +414,18 @@ export function TracesAuditPage() {
         ) : alertsQuery.isError ? (
           <ErrorState error={alertsQuery.error} onRetry={() => void alertsQuery.refetch()} />
         ) : (alertsQuery.data?.items.length ?? 0) === 0 ? (
-          <EmptyState title="No open alerts" description="Runtime drift detections, poisoning attempts, and anomaly alerts will appear here." />
+          <EmptyState
+            title="No open alerts"
+            description="Runtime drift detections, poisoning attempts, and anomaly alerts will appear here."
+          />
         ) : (
           <div className="stack-3">
             {alertsQuery.data!.items.map((al) => (
-              <div key={al.id} className="card row-between" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
+              <div
+                key={al.id}
+                className="card row-between"
+                style={{ alignItems: "flex-start", flexWrap: "wrap" }}
+              >
                 <div className="stack-2">
                   <div className="row-wrap">
                     <SeverityBadge severity={al.severity} />
@@ -363,7 +433,9 @@ export function TracesAuditPage() {
                     <span className="badge mono">{al.status}</span>
                   </div>
                   <p className="text-xs text-muted">{al.message}</p>
-                  <span className="text-xs text-muted tabular-nums">{formatDateTime(al.createdAt)}</span>
+                  <span className="text-xs text-muted tabular-nums">
+                    {formatDateTime(al.createdAt)}
+                  </span>
                 </div>
                 {canReview(profile?.role) && al.status !== "resolved" ? (
                   <div className="row">
@@ -371,7 +443,12 @@ export function TracesAuditPage() {
                       <button
                         type="button"
                         className="btn btn-sm"
-                        onClick={() => void updateAlertMutation.mutateAsync({ alertId: al.id, status: "acknowledged" })}
+                        onClick={() =>
+                          void updateAlertMutation.mutateAsync({
+                            alertId: al.id,
+                            status: "acknowledged",
+                          })
+                        }
                       >
                         Acknowledge
                       </button>
@@ -379,7 +456,9 @@ export function TracesAuditPage() {
                     <button
                       type="button"
                       className="btn btn-sm btn-success"
-                      onClick={() => void updateAlertMutation.mutateAsync({ alertId: al.id, status: "resolved" })}
+                      onClick={() =>
+                        void updateAlertMutation.mutateAsync({ alertId: al.id, status: "resolved" })
+                      }
                     >
                       Resolve
                     </button>
@@ -424,11 +503,20 @@ export function TracesAuditPage() {
           </div>
 
           {findingsQuery.isLoading ? <LoadingSkeleton /> : null}
-          {findingsQuery.isError ? <ErrorState error={findingsQuery.error} onRetry={() => void findingsQuery.refetch()} /> : null}
-          {!findingsQuery.isLoading && !findingsQuery.isError && (findingsQuery.data?.items.length ?? 0) === 0 ? (
-            <EmptyState title="No matching findings" description="Adjust the OWASP category or severity filter to explore scan findings across servers." />
+          {findingsQuery.isError ? (
+            <ErrorState error={findingsQuery.error} onRetry={() => void findingsQuery.refetch()} />
           ) : null}
-          {!findingsQuery.isLoading && !findingsQuery.isError && (findingsQuery.data?.items.length ?? 0) > 0 ? (
+          {!findingsQuery.isLoading &&
+          !findingsQuery.isError &&
+          (findingsQuery.data?.items.length ?? 0) === 0 ? (
+            <EmptyState
+              title="No matching findings"
+              description="Adjust the OWASP category or severity filter to explore scan findings across servers."
+            />
+          ) : null}
+          {!findingsQuery.isLoading &&
+          !findingsQuery.isError &&
+          (findingsQuery.data?.items.length ?? 0) > 0 ? (
             <div className="stack-3">
               {findingsQuery.data!.items.map((f) => (
                 <div key={f.id} className="card stack-2">
@@ -438,7 +526,11 @@ export function TracesAuditPage() {
                       <span style={{ fontWeight: 600 }}>{f.title}</span>
                       <span className="badge mono">{f.scanner}</span>
                     </div>
-                    <button type="button" className="btn btn-sm" onClick={() => navigate(`/app/servers/${f.serverId}`)}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => navigate(`/app/servers/${f.serverId}`)}
+                    >
                       View Server
                     </button>
                   </div>
@@ -465,7 +557,9 @@ export function TracesAuditPage() {
           <div className="stack-3">
             <div className="row-wrap">
               <DecisionBadge decision={selectedTrace.decision} />
-              <span className={`badge ${selectedTrace.hashMatched ? "badge-safe" : "badge-critical"}`}>
+              <span
+                className={`badge ${selectedTrace.hashMatched ? "badge-safe" : "badge-critical"}`}
+              >
                 {selectedTrace.hashMatched ? "HASH MATCHED" : "HASH MISMATCH"}
               </span>
               {selectedTrace.injectionDetected ? (
@@ -474,16 +568,36 @@ export function TracesAuditPage() {
                   INJECTION
                 </span>
               ) : null}
-              {selectedTrace.secretsRedacted ? <span className="badge badge-medium">SECRETS REDACTED</span> : null}
+              {selectedTrace.secretsRedacted ? (
+                <span className="badge badge-medium">SECRETS REDACTED</span>
+              ) : null}
             </div>
 
             <div className="card-raised stack-2 text-xs">
-              <div><span className="text-muted">Agent:</span> <code className="mono">{selectedTrace.agentName}</code></div>
-              <div><span className="text-muted">Server:</span> <code className="mono">{selectedTrace.serverSlug ?? "—"}</code></div>
-              <div><span className="text-muted">Tool:</span> <code className="mono">{selectedTrace.toolName}</code></div>
-              <div><span className="text-muted">Deciding Rule:</span> <code className="mono">{selectedTrace.ruleId}</code> ({selectedTrace.ruleName})</div>
-              <div><span className="text-muted">Latency:</span> <span className="mono tabular-nums">{Math.round(selectedTrace.latencyMs)}ms</span></div>
-              <div><span className="text-muted">Timestamp:</span> {formatDateTime(selectedTrace.createdAt)}</div>
+              <div>
+                <span className="text-muted">Agent:</span>{" "}
+                <code className="mono">{selectedTrace.agentName}</code>
+              </div>
+              <div>
+                <span className="text-muted">Server:</span>{" "}
+                <code className="mono">{selectedTrace.serverSlug ?? "—"}</code>
+              </div>
+              <div>
+                <span className="text-muted">Tool:</span>{" "}
+                <code className="mono">{selectedTrace.toolName}</code>
+              </div>
+              <div>
+                <span className="text-muted">Deciding Rule:</span>{" "}
+                <code className="mono">{selectedTrace.ruleId}</code> ({selectedTrace.ruleName})
+              </div>
+              <div>
+                <span className="text-muted">Latency:</span>{" "}
+                <span className="mono tabular-nums">{Math.round(selectedTrace.latencyMs)}ms</span>
+              </div>
+              <div>
+                <span className="text-muted">Timestamp:</span>{" "}
+                {formatDateTime(selectedTrace.createdAt)}
+              </div>
             </div>
 
             <div className="stack-2">
@@ -493,7 +607,9 @@ export function TracesAuditPage() {
 
             <div className="stack-2">
               <div className="text-xs text-muted">Sanitized Arguments</div>
-              <pre className="code-block">{JSON.stringify(selectedTrace.sanitizedArgs ?? {}, null, 2)}</pre>
+              <pre className="code-block">
+                {JSON.stringify(selectedTrace.sanitizedArgs ?? {}, null, 2)}
+              </pre>
             </div>
 
             {selectedTrace.resultSummary ? (

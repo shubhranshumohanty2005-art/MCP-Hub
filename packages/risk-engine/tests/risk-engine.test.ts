@@ -36,7 +36,13 @@ describe("packages/risk-engine", () => {
   });
 
   it("keeps critical poisoning/secret/drift/sandbox findings decisive", () => {
-    for (const category of ["poisoning", "secret", "drift", "sandbox_behavior", "injection"] as const) {
+    for (const category of [
+      "poisoning",
+      "secret",
+      "drift",
+      "sandbox_behavior",
+      "injection",
+    ] as const) {
       const single = computeRiskScore([
         {
           id: `${category}-1`,
@@ -58,8 +64,20 @@ describe("packages/risk-engine", () => {
       });
 
       const double = computeRiskScore([
-        { id: `${category}-1`, title: `Critical 1`, category, severity: "critical", owaspLlm: ["LLM01:2025"] },
-        { id: `${category}-2`, title: `Critical 2`, category, severity: "critical", owaspLlm: ["LLM02:2025"] },
+        {
+          id: `${category}-1`,
+          title: `Critical 1`,
+          category,
+          severity: "critical",
+          owaspLlm: ["LLM01:2025"],
+        },
+        {
+          id: `${category}-2`,
+          title: `Critical 2`,
+          category,
+          severity: "critical",
+          owaspLlm: ["LLM02:2025"],
+        },
       ]);
       expect(double.score).toBe(90);
       expect(double.riskTier).toBe("critical");
@@ -98,12 +116,28 @@ describe("packages/risk-engine", () => {
 
   it("applies container_vuln and dependency_vuln multipliers deterministically", () => {
     const result = computeRiskScore([
-      { id: "dep-1", title: "Dep high", category: "dependency_vuln", severity: "high", owaspLlm: ["LLM03:2025"] },
-      { id: "ctr-1", title: "Container medium", category: "container_vuln", severity: "medium", owaspLlm: ["LLM03:2025"] },
+      {
+        id: "dep-1",
+        title: "Dep high",
+        category: "dependency_vuln",
+        severity: "high",
+        owaspLlm: ["LLM03:2025"],
+      },
+      {
+        id: "ctr-1",
+        title: "Container medium",
+        category: "container_vuln",
+        severity: "medium",
+        owaspLlm: ["LLM03:2025"],
+      },
     ]);
     // dep: round(25 * 0.9) = 23, ctr: round(12 * 0.85) = 10
-    const depPts = Math.round(SEVERITY_BASE_POINTS.high * CATEGORY_POLICIES.dependency_vuln.multiplier);
-    const ctrPts = Math.round(SEVERITY_BASE_POINTS.medium * CATEGORY_POLICIES.container_vuln.multiplier);
+    const depPts = Math.round(
+      SEVERITY_BASE_POINTS.high * CATEGORY_POLICIES.dependency_vuln.multiplier,
+    );
+    const ctrPts = Math.round(
+      SEVERITY_BASE_POINTS.medium * CATEGORY_POLICIES.container_vuln.multiplier,
+    );
     expect(depPts).toBe(23);
     expect(ctrPts).toBe(10);
     expect(result.score).toBe(33);
@@ -140,9 +174,27 @@ describe("packages/risk-engine", () => {
 
   it("caps global score at 100 while keeping exact rawSum traceable", () => {
     const result = computeRiskScore([
-      { id: "p-1", title: "Poison 1", category: "poisoning", severity: "critical", owaspLlm: ["LLM01:2025"] },
-      { id: "s-1", title: "Secret 1", category: "secret", severity: "critical", owaspLlm: ["LLM02:2025"] },
-      { id: "d-1", title: "Drift 1", category: "drift", severity: "high", owaspLlm: ["LLM03:2025"] },
+      {
+        id: "p-1",
+        title: "Poison 1",
+        category: "poisoning",
+        severity: "critical",
+        owaspLlm: ["LLM01:2025"],
+      },
+      {
+        id: "s-1",
+        title: "Secret 1",
+        category: "secret",
+        severity: "critical",
+        owaspLlm: ["LLM02:2025"],
+      },
+      {
+        id: "d-1",
+        title: "Drift 1",
+        category: "drift",
+        severity: "high",
+        owaspLlm: ["LLM03:2025"],
+      },
     ]);
     expect(result.rawSum).toBe(115);
     expect(result.score).toBe(100);

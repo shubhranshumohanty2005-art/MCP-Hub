@@ -41,7 +41,8 @@ export function PoliciesPage() {
         <div>
           <h1 className="page-title">Policy Engine</h1>
           <p className="page-header-subtitle">
-            Deterministic fail-closed rules. Explicit <strong>BLOCK</strong> always wins over approval and allow.
+            Deterministic fail-closed rules. Explicit <strong>BLOCK</strong> always wins over
+            approval and allow.
           </p>
         </div>
         {canEdit ? (
@@ -64,9 +65,14 @@ export function PoliciesPage() {
       <div className="grid-2" style={{ alignItems: "start" }}>
         <div className="stack-3">
           {query.isLoading ? <LoadingSkeleton /> : null}
-          {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+          {query.isError ? (
+            <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+          ) : null}
           {!query.isLoading && !query.isError && (query.data?.items.length ?? 0) === 0 ? (
-            <EmptyState title="No policies configured" description="Create a policy rule. When zero rules match, MCP Hub defaults to BLOCK." />
+            <EmptyState
+              title="No policies configured"
+              description="Create a policy rule. When zero rules match, MCP Hub defaults to BLOCK."
+            />
           ) : null}
 
           {!query.isLoading && !query.isError && (query.data?.items.length ?? 0) > 0 ? (

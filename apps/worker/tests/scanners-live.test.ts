@@ -74,36 +74,33 @@ describe("live pinned CLI scanners across all 5 demo servers", () => {
     const header = "server | scanner | status | durationMs | findingCount | findings";
     const sep = "--- | --- | --- | --- | --- | ---";
     const lines = summaryRows.map(
-      (r) => `${r.server} | ${r.scanner} | ${r.status} | ${r.durationMs} | ${r.findingCount} | ${r.findings}`,
+      (r) =>
+        `${r.server} | ${r.scanner} | ${r.status} | ${r.durationMs} | ${r.findingCount} | ${r.findings}`,
     );
     console.log("\n=== LIVE SCANNER SUMMARY ===\n" + [header, sep, ...lines].join("\n") + "\n");
   });
 
   for (const target of TARGETS) {
-    it(
-      `${target.label}: runs all 4 external CLIs + 4 built-in scanners with zero skipped/error`,
-      async () => {
-        const res = await runStaticPipeline({
-          targetDir: path.join(DEMO_ROOT, target.relDir),
-          semgrepRulesPath: RULES_PATH,
-          scannerTimeoutMs: 150_000,
-          existingTools: target.existingTools ?? [],
-          runExternalClis: true,
-        });
-        results.set(target.label, res);
-        recordRows(target.label, res);
+    it(`${target.label}: runs all 4 external CLIs + 4 built-in scanners with zero skipped/error`, async () => {
+      const res = await runStaticPipeline({
+        targetDir: path.join(DEMO_ROOT, target.relDir),
+        semgrepRulesPath: RULES_PATH,
+        scannerTimeoutMs: 150_000,
+        existingTools: target.existingTools ?? [],
+        runExternalClis: true,
+      });
+      results.set(target.label, res);
+      recordRows(target.label, res);
 
-        const byScanner = new Map(res.scannerResults.map((s) => [s.scanner, s]));
-        for (const name of EXPECTED_SCANNERS) {
-          const entry = byScanner.get(name);
-          expect(entry, `missing scanner result for ${name} on ${target.label}`).toBeDefined();
-          expect(entry?.status, `${target.label} / ${name} error: ${entry?.error ?? ""}`).toBe("ok");
-        }
-        expect(res.scannerResults.some((s) => s.status === "skipped")).toBe(false);
-        expect(res.scannerResults.some((s) => s.status === "error")).toBe(false);
-      },
-      180_000,
-    );
+      const byScanner = new Map(res.scannerResults.map((s) => [s.scanner, s]));
+      for (const name of EXPECTED_SCANNERS) {
+        const entry = byScanner.get(name);
+        expect(entry, `missing scanner result for ${name} on ${target.label}`).toBeDefined();
+        expect(entry?.status, `${target.label} / ${name} error: ${entry?.error ?? ""}`).toBe("ok");
+      }
+      expect(res.scannerResults.some((s) => s.status === "skipped")).toBe(false);
+      expect(res.scannerResults.some((s) => s.status === "error")).toBe(false);
+    }, 180_000);
   }
 
   it("verifies expected detections and rug-pull drift across live scan results", () => {
@@ -116,9 +113,15 @@ describe("live pinned CLI scanners across all 5 demo servers", () => {
 
     expect(benign?.risk.riskTier).toBe("safe");
     expect(poisoned?.findings.some((f) => f.scanner === "poisoning")).toBe(true);
-    expect(poisoned?.findings.some((f) => f.scanner === "semgrep" && f.category === "poisoning")).toBe(true);
+    expect(
+      poisoned?.findings.some((f) => f.scanner === "semgrep" && f.category === "poisoning"),
+    ).toBe(true);
     expect(shadowing?.findings.some((f) => f.scanner === "shadowing")).toBe(true);
-    expect(exfil?.findings.some((f) => f.scanner === "capabilities" && f.ruleId === "cap-env-plus-egress")).toBe(true);
+    expect(
+      exfil?.findings.some(
+        (f) => f.scanner === "capabilities" && f.ruleId === "cap-env-plus-egress",
+      ),
+    ).toBe(true);
     expect(exfil?.findings.some((f) => f.scanner === "semgrep")).toBe(true);
 
     expect(rugV1).toBeDefined();

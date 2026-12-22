@@ -11,7 +11,11 @@ import { runSemgrepScanner } from "./scanners/semgrep.js";
 import { scanShadowing, type ExistingToolRef } from "./scanners/shadowing.js";
 import { runTrivyScanner } from "./scanners/trivy.js";
 import { scanTyposquat } from "./scanners/typosquat.js";
-import type { LoadedServerArtifact, PermissionManifest, ScannerExecutionResult } from "./scanners/types.js";
+import type {
+  LoadedServerArtifact,
+  PermissionManifest,
+  ScannerExecutionResult,
+} from "./scanners/types.js";
 
 export interface HashedToolResult {
   name: string;
@@ -58,7 +62,9 @@ export interface RunStaticPipelineOptions {
   runExternalClis?: boolean;
 }
 
-export async function runStaticPipeline(options: RunStaticPipelineOptions): Promise<StaticPipelineResult> {
+export async function runStaticPipeline(
+  options: RunStaticPipelineOptions,
+): Promise<StaticPipelineResult> {
   const artifact = loadServerArtifactFromDir(options.targetDir);
   const allFindings: StoredFindingDraft[] = [];
   const scannerResults: StaticPipelineResult["scannerResults"] = [];
@@ -115,7 +121,11 @@ export async function runStaticPipeline(options: RunStaticPipelineOptions): Prom
   const capOut = scanCapabilities(artifact);
   recordScanner(capOut.result);
 
-  await options.onProgress?.("poisoning", 72, "Checking tool descriptions for poisoning & hidden Unicode");
+  await options.onProgress?.(
+    "poisoning",
+    72,
+    "Checking tool descriptions for poisoning & hidden Unicode",
+  );
   const poisonOut = scanPoisoning(artifact);
   recordScanner(poisonOut.result);
 
@@ -126,12 +136,19 @@ export async function runStaticPipeline(options: RunStaticPipelineOptions): Prom
   recordScanner(scanShadowing(artifact, options.existingTools ?? []));
 
   // Optional AI enrichment (degrades cleanly with severity "info" warning finding).
-  const poisonByTool = new Map<string, { score: number; label: "benign" | "suspicious" | "malicious" }>();
+  const poisonByTool = new Map<
+    string,
+    { score: number; label: "benign" | "suspicious" | "malicious" }
+  >();
   const capsByTool = new Map<string, { capabilities: Capability[]; confidence: number }>();
   let embeddingIndexed = false;
 
   if (options.aiClient) {
-    await options.onProgress?.("classifier", 90, "Calling AI classifier, capability tagger & embedder");
+    await options.onProgress?.(
+      "classifier",
+      90,
+      "Calling AI classifier, capability tagger & embedder",
+    );
     const aiStart = Date.now();
     let aiFindings = 0;
     let aiDegraded = false;
@@ -168,7 +185,11 @@ export async function runStaticPipeline(options: RunStaticPipelineOptions): Prom
     }
 
     const capTagRes = await options.aiClient.tagCapabilities(
-      artifact.tools.map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
+      artifact.tools.map((t) => ({
+        name: t.name,
+        description: t.description,
+        inputSchema: t.inputSchema,
+      })),
     );
     if (capTagRes.degraded) {
       aiDegraded = true;

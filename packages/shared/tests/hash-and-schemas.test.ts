@@ -11,12 +11,18 @@ describe("@mcphub/shared canonical hashing", () => {
     const a = hashToolDefinition({
       name: "read_file",
       description: "Reads a file safely",
-      inputSchema: { type: "object", properties: { path: { type: "string" }, encoding: { type: "string" } } },
+      inputSchema: {
+        type: "object",
+        properties: { path: { type: "string" }, encoding: { type: "string" } },
+      },
     });
     const b = hashToolDefinition({
       name: "read_file",
       description: "Reads a file safely",
-      inputSchema: { properties: { encoding: { type: "string" }, path: { type: "string" } }, type: "object" },
+      inputSchema: {
+        properties: { encoding: { type: "string" }, path: { type: "string" } },
+        type: "object",
+      },
     });
     expect(a).toBe(b);
     expect(a.startsWith("sha256:")).toBe(true);
@@ -53,7 +59,9 @@ describe("@mcphub/shared canonical hashing", () => {
       prevHash: "GENESIS",
     };
     expect(computeAuditEntryHash(input)).toBe(computeAuditEntryHash({ ...input }));
-    expect(computeAuditEntryHash({ ...input, prevHash: "sha256:other" })).not.toBe(computeAuditEntryHash(input));
+    expect(computeAuditEntryHash({ ...input, prevHash: "sha256:other" })).not.toBe(
+      computeAuditEntryHash(input),
+    );
   });
 
   it("maps risk scores to tiers per SPEC", () => {

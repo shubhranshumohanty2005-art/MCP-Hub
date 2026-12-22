@@ -3,7 +3,15 @@ import { AlertTriangle } from "lucide-react";
 import { Modal } from "../../components/Modal";
 import { useCreatePolicy, useUpdatePolicy } from "../../lib/api/hooks";
 import { ApiError } from "../../lib/api/client";
-import { CAPABILITIES, DECISIONS, RISK_TIERS, type Capability, type Decision, type Policy, type RiskTier } from "../../lib/api/types";
+import {
+  CAPABILITIES,
+  DECISIONS,
+  RISK_TIERS,
+  type Capability,
+  type Decision,
+  type Policy,
+  type RiskTier,
+} from "../../lib/api/types";
 
 function toggleInArray<T>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((x) => x !== value) : [...list, value];
@@ -20,13 +28,16 @@ export function summarizePolicy(input: {
 }): string {
   const subjects: string[] = [];
   if (input.agentTags.length) subjects.push(`agents tagged [${input.agentTags.join(", ")}]`);
-  if (input.agentNamePattern.trim()) subjects.push(`agents matching /${input.agentNamePattern.trim()}/`);
+  if (input.agentNamePattern.trim())
+    subjects.push(`agents matching /${input.agentNamePattern.trim()}/`);
   const actor = subjects.length ? subjects.join(" or ") : "any agent";
 
   const targets: string[] = [];
   if (input.serverSlugs.length) targets.push(`servers [${input.serverSlugs.join(", ")}]`);
-  if (input.toolNamePattern.trim()) targets.push(`tools matching /${input.toolNamePattern.trim()}/`);
-  if (input.capabilitiesAny.length) targets.push(`capabilities containing [${input.capabilitiesAny.join(" | ")}]`);
+  if (input.toolNamePattern.trim())
+    targets.push(`tools matching /${input.toolNamePattern.trim()}/`);
+  if (input.capabilitiesAny.length)
+    targets.push(`capabilities containing [${input.capabilitiesAny.join(" | ")}]`);
   if (input.riskTiers.length) targets.push(`risk tier in [${input.riskTiers.join(", ")}]`);
   const target = targets.length ? targets.join(" AND ") : "any MCP tool call";
 
@@ -95,8 +106,14 @@ export function PolicyRuleModal({
     }
   }, [editing, open]);
 
-  const parsedTags = agentTags.split(",").map((s) => s.trim()).filter(Boolean);
-  const parsedSlugs = serverSlugs.split(",").map((s) => s.trim()).filter(Boolean);
+  const parsedTags = agentTags
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const parsedSlugs = serverSlugs
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const plainPreview = summarizePolicy({
     effect,
@@ -155,7 +172,12 @@ export function PolicyRuleModal({
           <button type="button" className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" form="policy-rule-form" className="btn btn-primary" disabled={pending}>
+          <button
+            type="submit"
+            form="policy-rule-form"
+            className="btn btn-primary"
+            disabled={pending}
+          >
             {pending ? "Saving…" : editing ? "Save Changes" : "Create Policy"}
           </button>
         </>
@@ -178,12 +200,22 @@ export function PolicyRuleModal({
 
         <div className="grid-2">
           <div className="field">
-            <label className="field-label" htmlFor="pol-name">Rule Name *</label>
-            <input id="pol-name" className="input" required value={name} onChange={(e) => setName(e.target.value)} />
+            <label className="field-label" htmlFor="pol-name">
+              Rule Name *
+            </label>
+            <input
+              id="pol-name"
+              className="input"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
           </div>
           <div className="grid-2">
             <div className="field">
-              <label className="field-label" htmlFor="pol-priority">Priority</label>
+              <label className="field-label" htmlFor="pol-priority">
+                Priority
+              </label>
               <input
                 id="pol-priority"
                 type="number"
@@ -195,8 +227,15 @@ export function PolicyRuleModal({
               />
             </div>
             <div className="field">
-              <label className="field-label" htmlFor="pol-effect">Effect</label>
-              <select id="pol-effect" className="select" value={effect} onChange={(e) => setEffect(e.target.value as Decision)}>
+              <label className="field-label" htmlFor="pol-effect">
+                Effect
+              </label>
+              <select
+                id="pol-effect"
+                className="select"
+                value={effect}
+                onChange={(e) => setEffect(e.target.value as Decision)}
+              >
                 {DECISIONS.map((d) => (
                   <option key={d} value={d}>
                     {d}
@@ -208,29 +247,69 @@ export function PolicyRuleModal({
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="pol-desc">Description</label>
-          <input id="pol-desc" className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Short security rationale" />
+          <label className="field-label" htmlFor="pol-desc">
+            Description
+          </label>
+          <input
+            id="pol-desc"
+            className="input"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Short security rationale"
+          />
         </div>
 
         <div className="grid-2">
           <div className="field">
-            <label className="field-label" htmlFor="pol-agent-tags">Agent Tags (comma-separated)</label>
-            <input id="pol-agent-tags" className="input mono" value={agentTags} onChange={(e) => setAgentTags(e.target.value)} placeholder="finance, prod" />
+            <label className="field-label" htmlFor="pol-agent-tags">
+              Agent Tags (comma-separated)
+            </label>
+            <input
+              id="pol-agent-tags"
+              className="input mono"
+              value={agentTags}
+              onChange={(e) => setAgentTags(e.target.value)}
+              placeholder="finance, prod"
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="pol-agent-pattern">Agent Name Pattern</label>
-            <input id="pol-agent-pattern" className="input mono" value={agentNamePattern} onChange={(e) => setAgentNamePattern(e.target.value)} placeholder="finance.*" />
+            <label className="field-label" htmlFor="pol-agent-pattern">
+              Agent Name Pattern
+            </label>
+            <input
+              id="pol-agent-pattern"
+              className="input mono"
+              value={agentNamePattern}
+              onChange={(e) => setAgentNamePattern(e.target.value)}
+              placeholder="finance.*"
+            />
           </div>
         </div>
 
         <div className="grid-2">
           <div className="field">
-            <label className="field-label" htmlFor="pol-server-slugs">Server Slugs (comma-separated)</label>
-            <input id="pol-server-slugs" className="input mono" value={serverSlugs} onChange={(e) => setServerSlugs(e.target.value)} placeholder="filesystem-mcp" />
+            <label className="field-label" htmlFor="pol-server-slugs">
+              Server Slugs (comma-separated)
+            </label>
+            <input
+              id="pol-server-slugs"
+              className="input mono"
+              value={serverSlugs}
+              onChange={(e) => setServerSlugs(e.target.value)}
+              placeholder="filesystem-mcp"
+            />
           </div>
           <div className="field">
-            <label className="field-label" htmlFor="pol-tool-pattern">Tool Name Pattern</label>
-            <input id="pol-tool-pattern" className="input mono" value={toolNamePattern} onChange={(e) => setToolNamePattern(e.target.value)} placeholder="delete_.*" />
+            <label className="field-label" htmlFor="pol-tool-pattern">
+              Tool Name Pattern
+            </label>
+            <input
+              id="pol-tool-pattern"
+              className="input mono"
+              value={toolNamePattern}
+              onChange={(e) => setToolNamePattern(e.target.value)}
+              placeholder="delete_.*"
+            />
           </div>
         </div>
 

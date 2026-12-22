@@ -26,7 +26,12 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
   return parsed;
 }
 
-function parseFloatInRange(raw: string | undefined, fallback: number, min: number, max: number): number {
+function parseFloatInRange(
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
   if (!raw) return fallback;
   const parsed = Number.parseFloat(raw);
   if (!Number.isFinite(parsed) || parsed < min || parsed > max) return fallback;

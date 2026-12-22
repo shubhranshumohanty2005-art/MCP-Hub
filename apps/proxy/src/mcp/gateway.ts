@@ -9,10 +9,7 @@ import {
   type RiskTier,
 } from "@mcphub/shared";
 import type { CallToolResult, Tool } from "@modelcontextprotocol/sdk/types.js";
-import {
-  requiresApprovalWhenAnomalyDegraded,
-  scoreToolCallAnomaly,
-} from "../anomaly/index.js";
+import { requiresApprovalWhenAnomalyDegraded, scoreToolCallAnomaly } from "../anomaly/index.js";
 import { requestAndAwaitApproval, type ApprovalSubscriber } from "../approvals/index.js";
 import { ProxyAuditor } from "../audit/index.js";
 import type { AuthenticatedAgent } from "../auth/index.js";
@@ -23,11 +20,7 @@ import type { ProxyMetrics } from "../metrics/index.js";
 import { PolicyProvider } from "../policy/index.js";
 import { checkAgentRateLimit, type RateLimitRedis } from "../ratelimit/index.js";
 import { redactSecrets } from "../redaction/index.js";
-import type {
-  ApprovedServerRecord,
-  ApprovedToolRecord,
-  ProxyStore,
-} from "../store.js";
+import type { ApprovedServerRecord, ApprovedToolRecord, ProxyStore } from "../store.js";
 import type { UpstreamClientFactory } from "./upstream.js";
 
 export const TOOL_NAMESPACE_SEPARATOR = "__";
@@ -313,7 +306,8 @@ export class ProxyGateway {
     const rate = await checkAgentRateLimit(this.deps.redis, agent.id, agent.rateLimitPerMin);
     if (!rate.allowed) {
       throw new Error(
-        rate.error ?? `Rate limit exceeded (${rate.limit} requests/min). Retry in ${rate.resetInSeconds}s.`,
+        rate.error ??
+          `Rate limit exceeded (${rate.limit} requests/min). Retry in ${rate.resetInSeconds}s.`,
       );
     }
 
@@ -411,7 +405,10 @@ export class ProxyGateway {
   /**
    * Executes an MCP tool call through all security gates (fail closed at every step).
    */
-  public async callTool(agent: AuthenticatedAgent, request: ToolCallRequest): Promise<CallToolResult> {
+  public async callTool(
+    agent: AuthenticatedAgent,
+    request: ToolCallRequest,
+  ): Promise<CallToolResult> {
     const startMs = Date.now();
     const traceId = randomUUID();
     const rawArgs = (request.arguments ?? {}) as Record<string, unknown>;

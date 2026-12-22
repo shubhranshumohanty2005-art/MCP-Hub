@@ -51,11 +51,13 @@ function makeTool(name: string, description: string): Tool {
   };
 }
 
-function setupFixture(opts: {
-  config?: Partial<ProxyConfig>;
-  fetchImpl?: typeof fetch;
-  behaviors?: Record<string, FakeServerBehavior>;
-} = {}) {
+function setupFixture(
+  opts: {
+    config?: Partial<ProxyConfig>;
+    fetchImpl?: typeof fetch;
+    behaviors?: Record<string, FakeServerBehavior>;
+  } = {},
+) {
   const config = createTestConfig(opts.config);
   const store = new FakeProxyStore();
   const redis = new FakeRedis();
@@ -196,10 +198,31 @@ function setupFixture(opts: {
   );
 
   store.versions.push(
-    { id: "ver-docs-1", serverId: "srv-docs", version: "1.0.0", args: [], envKeys: [], manifest: {} },
+    {
+      id: "ver-docs-1",
+      serverId: "srv-docs",
+      version: "1.0.0",
+      args: [],
+      envKeys: [],
+      manifest: {},
+    },
     { id: "ver-net-1", serverId: "srv-net", version: "1.0.0", args: [], envKeys: [], manifest: {} },
-    { id: "ver-notes-1", serverId: "srv-notes", version: "1.0.0", args: [], envKeys: [], manifest: {} },
-    { id: "ver-untrusted-1", serverId: "srv-unapproved", version: "1.0.0", args: [], envKeys: [], manifest: {} },
+    {
+      id: "ver-notes-1",
+      serverId: "srv-notes",
+      version: "1.0.0",
+      args: [],
+      envKeys: [],
+      manifest: {},
+    },
+    {
+      id: "ver-untrusted-1",
+      serverId: "srv-unapproved",
+      version: "1.0.0",
+      args: [],
+      envKeys: [],
+      manifest: {},
+    },
   );
 
   store.tools.push(
@@ -329,9 +352,7 @@ let activeServers: http.Server[] = [];
 
 afterEach(async () => {
   await Promise.all(
-    activeServers.map(
-      (srv) => new Promise<void>((resolve) => srv.close(() => resolve())),
-    ),
+    activeServers.map((srv) => new Promise<void>((resolve) => srv.close(() => resolve()))),
   );
   activeServers = [];
 });
@@ -397,7 +418,9 @@ describe("HTTP endpoints, authentication & Streamable HTTP MCP gateway", () => {
 
     expect((await sendMcp()).status).toBe(401); // missing key
     expect((await sendMcp({ authorization: "Bearer wrong_prefix_123456" })).status).toBe(401); // malformed
-    expect((await sendMcp({ authorization: "Bearer mcphub_ak_unknown_999999999" })).status).toBe(401); // invalid
+    expect((await sendMcp({ authorization: "Bearer mcphub_ak_unknown_999999999" })).status).toBe(
+      401,
+    ); // invalid
     expect((await sendMcp({ authorization: `Bearer ${f.keys.rawRevokedKey}` })).status).toBe(401); // revoked
     expect((await sendMcp({ authorization: `Bearer ${f.keys.rawExpiredKey}` })).status).toBe(401); // expired
     expect((await sendMcp({ "x-mcp-api-key": f.keys.rawDisabledKey })).status).toBe(403); // disabled
@@ -456,7 +479,10 @@ describe("HTTP endpoints, authentication & Streamable HTTP MCP gateway", () => {
     });
     const baseUrl = await startHttpApp(app);
 
-    const client = new Client({ name: "test-agent-client", version: "1.0.0" }, { capabilities: {} });
+    const client = new Client(
+      { name: "test-agent-client", version: "1.0.0" },
+      { capabilities: {} },
+    );
     const transport = new StreamableHTTPClientTransport(new URL(`${baseUrl}/mcp`), {
       requestInit: {
         headers: {
@@ -512,8 +538,12 @@ describe("HTTP rate limiting (per IP, per key, failed authentication)", () => {
     const f = setupFixture({ config: { ipRateLimitPerMin: 3, authFailureRateLimitPerMin: 100 } });
     const baseUrl = await makeApp(f);
 
-    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
-    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(
+      200,
+    );
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(
+      200,
+    );
     expect((await send(baseUrl, { authorization: "Bearer wrong_prefix_123456" })).status).toBe(401);
 
     const limited = await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` });
@@ -526,19 +556,33 @@ describe("HTTP rate limiting (per IP, per key, failed authentication)", () => {
     const f = setupFixture({ config: { ipRateLimitPerMin: 1000, authFailureRateLimitPerMin: 2 } });
     const baseUrl = await makeApp(f);
 
-    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(401);
-    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(401);
-    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(429);
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(
+      401,
+    );
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(
+      401,
+    );
+    expect((await send(baseUrl, { authorization: "Bearer mcphub_ak_bad_000000000" })).status).toBe(
+      429,
+    );
   });
 
   it("enforces the per-agent-key limit at the HTTP layer", async () => {
-    const f = setupFixture({ config: { ipRateLimitPerMin: 1000, authFailureRateLimitPerMin: 1000 } });
+    const f = setupFixture({
+      config: { ipRateLimitPerMin: 1000, authFailureRateLimitPerMin: 1000 },
+    });
     f.store.agents[0]!.rateLimitPerMin = 2;
     const baseUrl = await makeApp(f);
 
-    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
-    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(200);
-    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(429);
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(
+      200,
+    );
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(
+      200,
+    );
+    expect((await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` })).status).toBe(
+      429,
+    );
   });
 
   it("fails closed with 503 when the rate-limit backend errors", async () => {
@@ -548,7 +592,9 @@ describe("HTTP rate limiting (per IP, per key, failed authentication)", () => {
 
     const res = await send(baseUrl, { authorization: `Bearer ${f.keys.rawGeneralKey}` });
     expect(res.status).toBe(503);
-    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("RATE_LIMIT_BACKEND_ERROR");
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+      "RATE_LIMIT_BACKEND_ERROR",
+    );
   });
 });
 
@@ -577,7 +623,9 @@ describe("Proxy security block paths", () => {
     expect(docsServer.status).toBe("drift_detected");
     expect(docsServer.approvedVersionId).toBe("");
     expect(f.store.findings.some((fi) => fi.category === "drift")).toBe(true);
-    expect(f.store.alerts.some((al) => al.type === "drift" && al.severity === "critical")).toBe(true);
+    expect(f.store.alerts.some((al) => al.type === "drift" && al.severity === "critical")).toBe(
+      true,
+    );
     expect(f.redis.getEventsByType("drift.detected")).toHaveLength(1);
     expect(f.redis.getEventsByType("call.blocked")).toHaveLength(1);
     expect(f.store.audits.some((a) => a.action === "drift.detected")).toBe(true);
@@ -632,7 +680,9 @@ describe("Proxy security block paths", () => {
   it("supports human approval granted, denied, and timeout (expired)", async () => {
     // 1. Approved
     const fApprove = setupFixture({ config: { approvalTimeoutSeconds: 2 } });
-    const pendingApprove = fApprove.gateway.callTool(fApprove.generalAgent, { name: "docs__delete_doc" });
+    const pendingApprove = fApprove.gateway.callTool(fApprove.generalAgent, {
+      name: "docs__delete_doc",
+    });
     await new Promise((r) => setTimeout(r, 40));
     const reqEvents = fApprove.redis.getEventsByType("approval.requested");
     expect(reqEvents).toHaveLength(1);
@@ -650,7 +700,9 @@ describe("Proxy security block paths", () => {
     const fDeny = setupFixture({ config: { approvalTimeoutSeconds: 2 } });
     const pendingDeny = fDeny.gateway.callTool(fDeny.generalAgent, { name: "docs__delete_doc" });
     await new Promise((r) => setTimeout(r, 40));
-    const denyId = (fDeny.redis.getEventsByType("approval.requested")[0]!.payload as { approvalId: string }).approvalId;
+    const denyId = (
+      fDeny.redis.getEventsByType("approval.requested")[0]!.payload as { approvalId: string }
+    ).approvalId;
     await fDeny.redis.publish(
       `${APPROVAL_CHANNEL_PREFIX}${denyId}`,
       JSON.stringify({ status: "denied", resolvedBy: "reviewer@mcphub.local", note: "too risky" }),
@@ -662,7 +714,9 @@ describe("Proxy security block paths", () => {
 
     // 3. Timeout -> expired & fail closed
     const fTimeout = setupFixture({ config: { approvalTimeoutSeconds: 0.1 } });
-    const timeoutRes = await fTimeout.gateway.callTool(fTimeout.generalAgent, { name: "docs__delete_doc" });
+    const timeoutRes = await fTimeout.gateway.callTool(fTimeout.generalAgent, {
+      name: "docs__delete_doc",
+    });
     expect(timeoutRes.isError).toBe(true);
     expect(fTimeout.store.toolCalls[0]?.status).toBe("timeout");
     const resolvedEvents = fTimeout.redis.getEventsByType("approval.resolved");
@@ -674,8 +728,12 @@ describe("Proxy security block paths", () => {
     const f = setupFixture();
     f.generalAgent.rateLimitPerMin = 2;
 
-    expect((await f.gateway.callTool(f.generalAgent, { name: "docs__read_doc" })).isError).toBeFalsy();
-    expect((await f.gateway.callTool(f.generalAgent, { name: "docs__read_doc" })).isError).toBeFalsy();
+    expect(
+      (await f.gateway.callTool(f.generalAgent, { name: "docs__read_doc" })).isError,
+    ).toBeFalsy();
+    expect(
+      (await f.gateway.callTool(f.generalAgent, { name: "docs__read_doc" })).isError,
+    ).toBeFalsy();
     const blocked = await f.gateway.callTool(f.generalAgent, { name: "docs__read_doc" });
     expect(blocked.isError).toBe(true);
     expect(f.store.toolCalls[2]?.ruleId).toBe("ratelimit-exceeded");
@@ -797,7 +855,11 @@ describe("Proxy security block paths", () => {
       groq: ["gsk_", alpha24].join(""),
       nvidia: ["nvapi-", alpha24].join(""),
       jwt: sampleJwt,
-      pem: ["-----BEGIN RSA PRIVATE KEY-----", "MIIEowIBAAKCAQEA", "-----END RSA PRIVATE KEY-----"].join("\n"),
+      pem: [
+        "-----BEGIN RSA PRIVATE KEY-----",
+        "MIIEowIBAAKCAQEA",
+        "-----END RSA PRIVATE KEY-----",
+      ].join("\n"),
       password: "super-secret-password",
       inline: "api_key=my_hidden_key_999 token: secretvalue123",
       mcphub: ["mcphub_ak_", "abc123456789"].join(""),

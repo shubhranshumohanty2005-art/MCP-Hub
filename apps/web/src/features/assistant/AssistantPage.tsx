@@ -92,7 +92,8 @@ export function AssistantPage() {
         <div>
           <h1 className="page-title">Security RAG Assistant</h1>
           <p className="page-header-subtitle">
-            Grounded answers citing verified MCP Hub findings, servers, and CVEs. Missing evidence is explicitly flagged.
+            Grounded answers citing verified MCP Hub findings, servers, and CVEs. Missing evidence
+            is explicitly flagged.
           </p>
         </div>
         <input
@@ -105,22 +106,34 @@ export function AssistantPage() {
         />
       </div>
 
-      <div className="card stack-4" style={{ minHeight: 460, display: "flex", flexDirection: "column" }}>
+      <div
+        className="card stack-4"
+        style={{ minHeight: 460, display: "flex", flexDirection: "column" }}
+      >
         <div className="stack-3" style={{ flex: 1 }}>
           {messages.length === 0 ? (
-            <div className="stack-4" style={{ padding: "32px 12px", alignItems: "center", textAlign: "center" }}>
+            <div
+              className="stack-4"
+              style={{ padding: "32px 12px", alignItems: "center", textAlign: "center" }}
+            >
               <div className="state-panel-icon" aria-hidden="true">
                 <Bot size={20} />
               </div>
               <div className="stack-2">
                 <h2 className="section-title">Ask about your MCP security posture</h2>
                 <p className="text-muted" style={{ maxWidth: 460 }}>
-                  Responses never invent evidence — every claim cites indexed scan findings, CVEs, or policy documentation.
+                  Responses never invent evidence — every claim cites indexed scan findings, CVEs,
+                  or policy documentation.
                 </p>
               </div>
               <div className="row-wrap" style={{ justifyContent: "center" }}>
                 {SUGGESTIONS.map((s) => (
-                  <button key={s} type="button" className="btn btn-sm" onClick={() => void sendQuestion(s)}>
+                  <button
+                    key={s}
+                    type="button"
+                    className="btn btn-sm"
+                    onClick={() => void sendQuestion(s)}
+                  >
                     <Sparkles size={12} aria-hidden="true" />
                     {s}
                   </button>
@@ -138,7 +151,9 @@ export function AssistantPage() {
                 }}
               >
                 <div className="text-xs text-muted" style={{ marginBottom: 4, fontWeight: 600 }}>
-                  {msg.role === "user" ? "You" : `Assistant${msg.response ? ` · ${msg.response.modelUsed}` : ""}`}
+                  {msg.role === "user"
+                    ? "You"
+                    : `Assistant${msg.response ? ` · ${msg.response.modelUsed}` : ""}`}
                 </div>
 
                 {msg.error ? (
@@ -173,7 +188,9 @@ export function AssistantPage() {
                       >
                         <span className="text-xs mono text-muted">{cit.type.toUpperCase()}</span>
                         <span>{cit.label}</span>
-                        {cit.type === "cve" || cit.url ? <ExternalLink size={11} aria-hidden="true" /> : null}
+                        {cit.type === "cve" || cit.url ? (
+                          <ExternalLink size={11} aria-hidden="true" />
+                        ) : null}
                       </button>
                     ))}
                   </div>
@@ -183,7 +200,11 @@ export function AssistantPage() {
           )}
         </div>
 
-        <form onSubmit={handleSubmit} className="row" style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--border-default)" }}>
+        <form
+          onSubmit={handleSubmit}
+          className="row"
+          style={{ gap: 8, paddingTop: 12, borderTop: "1px solid var(--border-default)" }}
+        >
           <input
             className="input"
             placeholder="Ask a question about MCP servers, vulnerabilities, or policies…"
@@ -192,7 +213,11 @@ export function AssistantPage() {
             disabled={chatMutation.isPending}
             aria-label="Ask security assistant"
           />
-          <button type="submit" className="btn btn-primary" disabled={chatMutation.isPending || question.trim().length < 3}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={chatMutation.isPending || question.trim().length < 3}
+          >
             <Send size={14} aria-hidden="true" />
             {chatMutation.isPending ? "Thinking…" : "Ask"}
           </button>

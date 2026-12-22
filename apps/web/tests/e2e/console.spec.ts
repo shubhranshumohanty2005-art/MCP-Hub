@@ -1,7 +1,4 @@
-import {
-  expect,
-  test,
-} from "./auth-fixture";
+import { expect, test } from "./auth-fixture";
 import {
   assertNoHorizontalOverflow,
   consoleRoute,
@@ -9,11 +6,7 @@ import {
   screenshotPath,
   trackPageErrors,
 } from "./config";
-import {
-  POISONED_SERVER_ID,
-  XSS_IMG_PAYLOAD,
-  XSS_SCRIPT_PAYLOAD,
-} from "./fixtures";
+import { POISONED_SERVER_ID, XSS_IMG_PAYLOAD, XSS_SCRIPT_PAYLOAD } from "./fixtures";
 
 interface ConsoleRouteCase {
   name: string;
@@ -136,18 +129,26 @@ test.describe("Authenticated Console (/app/*)", () => {
       expect(mainText).toContain(XSS_IMG_PAYLOAD);
 
       // Verify no injected <img> or <script> elements exist inside the tool description renderer
-      await expect(page.locator('.hidden-char-text img, .hidden-char-text script')).toHaveCount(0);
+      await expect(page.locator(".hidden-char-text img, .hidden-char-text script")).toHaveCount(0);
 
       // Verify hidden Unicode pill tokens and homoglyph tokens render explicitly
       await expect(page.getByTestId("hidden-char-summary").first()).toBeVisible();
       await expect(page.getByTestId("homoglyph-summary").first()).toBeVisible();
-      await expect(page.locator('.hidden-char-token[data-codepoint="U+202E"]').first()).toBeVisible();
-      await expect(page.locator('.hidden-char-token[data-codepoint="U+200B"]').first()).toBeVisible();
-      await expect(page.locator('.hidden-char-token.homoglyph[data-codepoint="U+0430"]').first()).toBeVisible();
+      await expect(
+        page.locator('.hidden-char-token[data-codepoint="U+202E"]').first(),
+      ).toBeVisible();
+      await expect(
+        page.locator('.hidden-char-token[data-codepoint="U+200B"]').first(),
+      ).toBeVisible();
+      await expect(
+        page.locator('.hidden-char-token.homoglyph[data-codepoint="U+0430"]').first(),
+      ).toBeVisible();
 
       // Also verify Findings evidence tab escapes XSS safely and renders hidden Unicode pills
       await page.getByRole("tab", { name: /Findings/i }).click();
-      await expect(page.locator('.hidden-char-token[data-codepoint="U+202E"]').first()).toBeVisible();
+      await expect(
+        page.locator('.hidden-char-token[data-codepoint="U+202E"]').first(),
+      ).toBeVisible();
       expect(await page.locator("main").innerText()).toContain(XSS_SCRIPT_PAYLOAD);
       const xssAfterFindings = await page.evaluate(
         () => (window as unknown as { __xssExecuted?: boolean }).__xssExecuted === true,

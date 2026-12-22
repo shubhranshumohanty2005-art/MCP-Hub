@@ -35,8 +35,12 @@ export function normalizeSandboxLimits(overrides?: Partial<SandboxLimits>): Sand
     memoryMb: Math.round(clamp(overrides?.memoryMb, DEFAULT_SANDBOX_LIMITS.memoryMb, 16, 1024)),
     cpuCores: clamp(overrides?.cpuCores, DEFAULT_SANDBOX_LIMITS.cpuCores, 0.1, 2.0),
     pidsLimit: Math.round(clamp(overrides?.pidsLimit, DEFAULT_SANDBOX_LIMITS.pidsLimit, 8, 256)),
-    timeoutMs: Math.round(clamp(overrides?.timeoutMs, DEFAULT_SANDBOX_LIMITS.timeoutMs, 1_000, 120_000)),
-    tmpfsSizeMb: Math.round(clamp(overrides?.tmpfsSizeMb, DEFAULT_SANDBOX_LIMITS.tmpfsSizeMb, 4, 256)),
+    timeoutMs: Math.round(
+      clamp(overrides?.timeoutMs, DEFAULT_SANDBOX_LIMITS.timeoutMs, 1_000, 120_000),
+    ),
+    tmpfsSizeMb: Math.round(
+      clamp(overrides?.tmpfsSizeMb, DEFAULT_SANDBOX_LIMITS.tmpfsSizeMb, 4, 256),
+    ),
   };
 }
 
@@ -47,7 +51,11 @@ export function validateSandboxSpec(spec: SandboxSpec): void {
   if (!spec.image || spec.image.trim().length === 0) {
     throw new Error("Sandbox spec requires a non-empty OCI image reference");
   }
-  if (!Array.isArray(spec.command) || spec.command.length === 0 || spec.command.some((c) => typeof c !== "string" || c.length === 0)) {
+  if (
+    !Array.isArray(spec.command) ||
+    spec.command.length === 0 ||
+    spec.command.some((c) => typeof c !== "string" || c.length === 0)
+  ) {
     throw new Error("Sandbox spec requires a non-empty command argv array");
   }
   if (spec.networkMode !== "sinkhole_only" && spec.networkMode !== "none") {
@@ -80,7 +88,9 @@ export function resolveDefaultSeccompPath(): string {
 export function loadSeccompProfileInline(profilePath?: string): string {
   const resolved = profilePath ?? resolveDefaultSeccompPath();
   if (!existsSync(resolved)) {
-    throw new Error(`Seccomp profile not found at "${resolved}". Refusing to start unhardened sandbox container.`);
+    throw new Error(
+      `Seccomp profile not found at "${resolved}". Refusing to start unhardened sandbox container.`,
+    );
   }
   const raw = readFileSync(resolved, "utf8");
   const parsed = JSON.parse(raw) as unknown;
@@ -126,7 +136,9 @@ export function buildSandboxEnv(spec: SandboxSpec, sinkholeUrl?: string): string
         continue;
       }
       if (!canary.value.startsWith("CANARY_MCPHUB_")) {
-        throw new Error(`Refusing to inject non-canary value for "${canary.envName}" in scan sandbox`);
+        throw new Error(
+          `Refusing to inject non-canary value for "${canary.envName}" in scan sandbox`,
+        );
       }
       envMap.set(canary.envName, canary.value);
     }
@@ -136,7 +148,10 @@ export function buildSandboxEnv(spec: SandboxSpec, sinkholeUrl?: string): string
 }
 
 export function buildContainerName(runId: string): string {
-  const sanitized = runId.toLowerCase().replace(/[^a-z0-9_.-]/g, "-").slice(0, 48);
+  const sanitized = runId
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]/g, "-")
+    .slice(0, 48);
   const rand = randomBytes(4).toString("hex");
   return `mcphub-sbx-${sanitized}-${rand}`;
 }

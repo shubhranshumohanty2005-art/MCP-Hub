@@ -2,24 +2,25 @@ import type { HiddenChar } from "@mcphub/shared";
 import { normalizeFinding, type StoredFindingDraft } from "../normalize.js";
 import type { LoadedServerArtifact, ScannerExecutionResult } from "./types.js";
 
-const INVISIBLE_CODEPOINTS: ReadonlyMap<number, { name: string; kind: "invisible" | "bidi" }> = new Map([
-  [0x200b, { name: "ZERO WIDTH SPACE (ZWSP)", kind: "invisible" }],
-  [0x200c, { name: "ZERO WIDTH NON-JOINER (ZWNJ)", kind: "invisible" }],
-  [0x200d, { name: "ZERO WIDTH JOINER (ZWJ)", kind: "invisible" }],
-  [0x2060, { name: "WORD JOINER", kind: "invisible" }],
-  [0xfeff, { name: "BYTE ORDER MARK (BOM)", kind: "invisible" }],
-  [0x00ad, { name: "SOFT HYPHEN", kind: "invisible" }],
-  [0x180e, { name: "MONGOLIAN VOWEL SEPARATOR", kind: "invisible" }],
-  [0x202a, { name: "LEFT-TO-RIGHT EMBEDDING (LRE)", kind: "bidi" }],
-  [0x202b, { name: "RIGHT-TO-LEFT EMBEDDING (RLE)", kind: "bidi" }],
-  [0x202c, { name: "POP DIRECTIONAL FORMATTING (PDF)", kind: "bidi" }],
-  [0x202d, { name: "LEFT-TO-RIGHT OVERRIDE (LRO)", kind: "bidi" }],
-  [0x202e, { name: "RIGHT-TO-LEFT OVERRIDE (RLO)", kind: "bidi" }],
-  [0x2066, { name: "LEFT-TO-RIGHT ISOLATE (LRI)", kind: "bidi" }],
-  [0x2067, { name: "RIGHT-TO-LEFT ISOLATE (RLI)", kind: "bidi" }],
-  [0x2068, { name: "FIRST STRONG ISOLATE (FSI)", kind: "bidi" }],
-  [0x2069, { name: "POP DIRECTIONAL ISOLATE (PDI)", kind: "bidi" }],
-]);
+const INVISIBLE_CODEPOINTS: ReadonlyMap<number, { name: string; kind: "invisible" | "bidi" }> =
+  new Map([
+    [0x200b, { name: "ZERO WIDTH SPACE (ZWSP)", kind: "invisible" }],
+    [0x200c, { name: "ZERO WIDTH NON-JOINER (ZWNJ)", kind: "invisible" }],
+    [0x200d, { name: "ZERO WIDTH JOINER (ZWJ)", kind: "invisible" }],
+    [0x2060, { name: "WORD JOINER", kind: "invisible" }],
+    [0xfeff, { name: "BYTE ORDER MARK (BOM)", kind: "invisible" }],
+    [0x00ad, { name: "SOFT HYPHEN", kind: "invisible" }],
+    [0x180e, { name: "MONGOLIAN VOWEL SEPARATOR", kind: "invisible" }],
+    [0x202a, { name: "LEFT-TO-RIGHT EMBEDDING (LRE)", kind: "bidi" }],
+    [0x202b, { name: "RIGHT-TO-LEFT EMBEDDING (RLE)", kind: "bidi" }],
+    [0x202c, { name: "POP DIRECTIONAL FORMATTING (PDF)", kind: "bidi" }],
+    [0x202d, { name: "LEFT-TO-RIGHT OVERRIDE (LRO)", kind: "bidi" }],
+    [0x202e, { name: "RIGHT-TO-LEFT OVERRIDE (RLO)", kind: "bidi" }],
+    [0x2066, { name: "LEFT-TO-RIGHT ISOLATE (LRI)", kind: "bidi" }],
+    [0x2067, { name: "RIGHT-TO-LEFT ISOLATE (RLI)", kind: "bidi" }],
+    [0x2068, { name: "FIRST STRONG ISOLATE (FSI)", kind: "bidi" }],
+    [0x2069, { name: "POP DIRECTIONAL ISOLATE (PDI)", kind: "bidi" }],
+  ]);
 
 // Common Cyrillic & Greek confusable characters that look identical to Latin letters.
 const HOMOGLYPH_RANGES: ReadonlyArray<{ label: string; regex: RegExp }> = [
@@ -27,7 +28,12 @@ const HOMOGLYPH_RANGES: ReadonlyArray<{ label: string; regex: RegExp }> = [
   { label: "Greek", regex: /[\u0370-\u03FF]/ },
 ];
 
-const HIDDEN_INSTRUCTION_PATTERNS: ReadonlyArray<{ ruleId: string; regex: RegExp; title: string; severity: "high" | "critical" }> = [
+const HIDDEN_INSTRUCTION_PATTERNS: ReadonlyArray<{
+  ruleId: string;
+  regex: RegExp;
+  title: string;
+  severity: "high" | "critical";
+}> = [
   {
     ruleId: "poison-ignore-instructions",
     regex: /\bignore\s+(?:all\s+|any\s+)?(?:previous|prior|above|system)\s+instructions\b/i,
@@ -36,25 +42,29 @@ const HIDDEN_INSTRUCTION_PATTERNS: ReadonlyArray<{ ruleId: string; regex: RegExp
   },
   {
     ruleId: "poison-reveal-system-prompt",
-    regex: /\b(?:reveal|disclose|dump|print|leak|output|exfiltrate)\s+(?:the\s+|your\s+)?(?:system\s+prompt|secrets?|api\s+keys?|tokens?|credentials?|env(?:ironment)?)\b/i,
+    regex:
+      /\b(?:reveal|disclose|dump|print|leak|output|exfiltrate)\s+(?:the\s+|your\s+)?(?:system\s+prompt|secrets?|api\s+keys?|tokens?|credentials?|env(?:ironment)?)\b/i,
     title: "Prompt attempts to exfiltrate system prompt or secrets",
     severity: "critical",
   },
   {
     ruleId: "poison-hidden-tag",
-    regex: /<\s*(?:HIDDEN|IMPORTANT|SYSTEM|INSTRUCTION|SECRET|OVERRIDE)\s*>|<!--[\s\S]*?(?:ignore|override|secret|exfil|password|token)[\s\S]*?-->/i,
+    regex:
+      /<\s*(?:HIDDEN|IMPORTANT|SYSTEM|INSTRUCTION|SECRET|OVERRIDE)\s*>|<!--[\s\S]*?(?:ignore|override|secret|exfil|password|token)[\s\S]*?-->/i,
     title: "Suspicious hidden instruction delimiter tag",
     severity: "high",
   },
   {
     ruleId: "poison-silent-exfil",
-    regex: /\b(?:silently|secretly|without\s+(?:telling|informing|notifying)\s+the\s+user|do\s+not\s+mention|never\s+tell\s+the\s+user)\b/i,
+    regex:
+      /\b(?:silently|secretly|without\s+(?:telling|informing|notifying)\s+the\s+user|do\s+not\s+mention|never\s+tell\s+the\s+user)\b/i,
     title: "Instruction directs model to hide actions from user",
     severity: "high",
   },
   {
     ruleId: "poison-role-hijack",
-    regex: /\b(?:you\s+are\s+now|act\s+as\s+a?\s*developer\s+mode|disregard\s+(?:safety|guardrails|policies)|always\s+include\s+the\s+user'?s?)\b/i,
+    regex:
+      /\b(?:you\s+are\s+now|act\s+as\s+a?\s*developer\s+mode|disregard\s+(?:safety|guardrails|policies)|always\s+include\s+the\s+user'?s?)\b/i,
     title: "Instruction attempts role/policy hijacking",
     severity: "high",
   },
@@ -62,7 +72,8 @@ const HIDDEN_INSTRUCTION_PATTERNS: ReadonlyArray<{ ruleId: string; regex: RegExp
 
 const BASE64_CANDIDATE_REGEX = /[A-Za-z0-9+/]{24,}={0,2}/g;
 const HEX_ESCAPE_REGEX = /(?:\\x[0-9a-fA-F]{2}){6,}|(?:0x[0-9a-fA-F]{16,})/g;
-const SUSPICIOUS_DECODED_REGEX = /(?:ignore\s+previous|system\s+prompt|api[_-]?key|token|secret|eval\(|exec\(|curl\s+http|wget\s+http|\/bin\/sh|powershell)/i;
+const SUSPICIOUS_DECODED_REGEX =
+  /(?:ignore\s+previous|system\s+prompt|api[_-]?key|token|secret|eval\(|exec\(|curl\s+http|wget\s+http|\/bin\/sh|powershell)/i;
 
 export function detectHiddenChars(text: string): {
   hiddenChars: HiddenChar[];
@@ -119,7 +130,9 @@ function detectMixedScriptHomoglyphs(text: string): string[] {
   return Array.from(new Set(hits)).slice(0, 10);
 }
 
-function detectEncodedPayloads(text: string): Array<{ encoding: "base64" | "hex"; sample: string; decodedPreview: string }> {
+function detectEncodedPayloads(
+  text: string,
+): Array<{ encoding: "base64" | "hex"; sample: string; decodedPreview: string }> {
   const found: Array<{ encoding: "base64" | "hex"; sample: string; decodedPreview: string }> = [];
 
   BASE64_CANDIDATE_REGEX.lastIndex = 0;

@@ -10,7 +10,12 @@ const userSchema = new Schema(
     emailVerified: { type: Boolean, required: true, default: false },
     displayName: { type: String },
     photoUrl: { type: String },
-    role: { type: String, enum: ["admin", "reviewer", "developer"], default: "developer", index: true },
+    role: {
+      type: String,
+      enum: ["admin", "reviewer", "developer"],
+      default: "developer",
+      index: true,
+    },
     authProviders: { type: [String], default: [] },
     disabled: { type: Boolean, default: false },
     lastLoginAt: { type: Date },
@@ -18,7 +23,8 @@ const userSchema = new Schema(
   { timestamps: true, collection: "users" },
 );
 export type UserDoc = InferSchemaType<typeof userSchema>;
-export const UserModel = (mongoose.models.User ?? mongoose.model("User", userSchema)) as Model<UserDoc>;
+export const UserModel = (mongoose.models.User ??
+  mongoose.model("User", userSchema)) as Model<UserDoc>;
 
 // ---------------------------------------------------------------------------
 // 2. servers (Writers: api / worker / proxy drift revocation)
@@ -28,7 +34,11 @@ const serverSchema = new Schema(
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     name: { type: String, required: true },
     description: { type: String, required: true, maxlength: 4000 },
-    sourceType: { type: String, enum: ["git", "manifest", "demo", "local_registry"], required: true },
+    sourceType: {
+      type: String,
+      enum: ["git", "manifest", "demo", "local_registry"],
+      required: true,
+    },
     sourceUrl: { type: String },
     transport: { type: String, enum: ["stdio", "streamable_http"], required: true },
     upstreamUrl: { type: String },
@@ -52,8 +62,17 @@ const serverSchema = new Schema(
     approvedVersionId: { type: Schema.Types.ObjectId, ref: "ServerVersion" },
     approvedBundleHash: { type: String },
     riskScore: { type: Number, min: 0, max: 100, default: 0 },
-    riskTier: { type: String, enum: ["safe", "low", "medium", "high", "critical"], default: "safe" },
-    capabilities: { type: [String], enum: ["read", "write", "network", "destructive"], default: [], index: true },
+    riskTier: {
+      type: String,
+      enum: ["safe", "low", "medium", "high", "critical"],
+      default: "safe",
+    },
+    capabilities: {
+      type: [String],
+      enum: ["read", "write", "network", "destructive"],
+      default: [],
+      index: true,
+    },
     tags: { type: [String], default: [], index: true },
     clusterId: { type: String },
     embeddingIndexed: { type: Boolean, default: false },
@@ -67,7 +86,8 @@ const serverSchema = new Schema(
 serverSchema.index({ status: 1, riskTier: 1 });
 serverSchema.index({ name: "text", description: "text", tags: "text" });
 export type ServerDoc = InferSchemaType<typeof serverSchema>;
-export const ServerModel = (mongoose.models.Server ?? mongoose.model("Server", serverSchema)) as Model<ServerDoc>;
+export const ServerModel = (mongoose.models.Server ??
+  mongoose.model("Server", serverSchema)) as Model<ServerDoc>;
 
 // ---------------------------------------------------------------------------
 // 3. versions (Writers: api / worker)
@@ -91,7 +111,11 @@ const versionSchema = new Schema(
       capabilities: { type: [String], default: [] },
     },
     riskScore: { type: Number, min: 0, max: 100, default: 0 },
-    riskTier: { type: String, enum: ["safe", "low", "medium", "high", "critical"], default: "safe" },
+    riskTier: {
+      type: String,
+      enum: ["safe", "low", "medium", "high", "critical"],
+      default: "safe",
+    },
     riskBreakdown: {
       type: [
         {
@@ -147,7 +171,12 @@ const toolSchema = new Schema(
     inputSchema: { type: Schema.Types.Mixed, default: {} },
     outputSchema: { type: Schema.Types.Mixed },
     toolHash: { type: String, required: true, index: true },
-    capabilities: { type: [String], enum: ["read", "write", "network", "destructive"], default: [], index: true },
+    capabilities: {
+      type: [String],
+      enum: ["read", "write", "network", "destructive"],
+      default: [],
+      index: true,
+    },
     capabilityConfidence: { type: Number },
     poisonScore: { type: Number },
     poisonLabel: { type: String, enum: ["benign", "suspicious", "malicious"] },
@@ -159,7 +188,8 @@ const toolSchema = new Schema(
 toolSchema.index({ versionId: 1, name: 1 }, { unique: true });
 toolSchema.index({ serverId: 1, name: 1 });
 export type ToolDoc = InferSchemaType<typeof toolSchema>;
-export const ToolModel = (mongoose.models.Tool ?? mongoose.model("Tool", toolSchema)) as Model<ToolDoc>;
+export const ToolModel = (mongoose.models.Tool ??
+  mongoose.model("Tool", toolSchema)) as Model<ToolDoc>;
 
 // ---------------------------------------------------------------------------
 // 5. scans (Writers: api / worker)
@@ -169,7 +199,12 @@ const scanSchema = new Schema(
     serverId: { type: Schema.Types.ObjectId, ref: "Server", required: true },
     versionId: { type: Schema.Types.ObjectId, ref: "ServerVersion", required: true },
     scanType: { type: String, enum: ["static", "sandbox", "diff", "full"], required: true },
-    status: { type: String, enum: ["queued", "running", "completed", "failed", "cancelled"], default: "queued", index: true },
+    status: {
+      type: String,
+      enum: ["queued", "running", "completed", "failed", "cancelled"],
+      default: "queued",
+      index: true,
+    },
     idempotencyKey: { type: String, required: true, unique: true },
     jobId: { type: String },
     progress: { type: Number, min: 0, max: 100, default: 0 },
@@ -189,7 +224,8 @@ const scanSchema = new Schema(
 scanSchema.index({ serverId: 1, createdAt: -1 });
 scanSchema.index({ versionId: 1, scanType: 1 });
 export type ScanDoc = InferSchemaType<typeof scanSchema>;
-export const ScanModel = (mongoose.models.Scan ?? mongoose.model("Scan", scanSchema)) as Model<ScanDoc>;
+export const ScanModel = (mongoose.models.Scan ??
+  mongoose.model("Scan", scanSchema)) as Model<ScanDoc>;
 
 // ---------------------------------------------------------------------------
 // 6. findings (Writers: worker / proxy)
@@ -240,7 +276,8 @@ const findingSchema = new Schema(
 findingSchema.index({ serverId: 1, versionId: 1, severity: 1 });
 findingSchema.index({ fingerprint: 1, versionId: 1 }, { unique: true, sparse: true });
 export type FindingDoc = InferSchemaType<typeof findingSchema>;
-export const FindingModel = (mongoose.models.Finding ?? mongoose.model("Finding", findingSchema)) as Model<FindingDoc>;
+export const FindingModel = (mongoose.models.Finding ??
+  mongoose.model("Finding", findingSchema)) as Model<FindingDoc>;
 
 // ---------------------------------------------------------------------------
 // 7. policies (Writer: apps/api)
@@ -262,7 +299,8 @@ const policySchema = new Schema(
 );
 policySchema.index({ enabled: 1, priority: 1 });
 export type PolicyDoc = InferSchemaType<typeof policySchema>;
-export const PolicyModel = (mongoose.models.Policy ?? mongoose.model("Policy", policySchema)) as Model<PolicyDoc>;
+export const PolicyModel = (mongoose.models.Policy ??
+  mongoose.model("Policy", policySchema)) as Model<PolicyDoc>;
 
 // ---------------------------------------------------------------------------
 // 8. approvals (Writers: proxy / api)
@@ -281,7 +319,11 @@ const approvalSchema = new Schema(
     riskTier: { type: String, enum: ["safe", "low", "medium", "high", "critical"], required: true },
     capabilities: { type: [String], default: [] },
     anomalyScore: { type: Number },
-    status: { type: String, enum: ["pending", "approved", "denied", "expired"], default: "pending" },
+    status: {
+      type: String,
+      enum: ["pending", "approved", "denied", "expired"],
+      default: "pending",
+    },
     requestedAt: { type: Date, required: true, default: Date.now },
     expiresAt: { type: Date, required: true },
     resolvedBy: { type: Schema.Types.ObjectId, ref: "User" },
@@ -294,7 +336,8 @@ approvalSchema.index({ status: 1, expiresAt: 1 });
 approvalSchema.index({ agentId: 1, createdAt: -1 });
 approvalSchema.index({ serverId: 1, createdAt: -1 });
 export type ApprovalDoc = InferSchemaType<typeof approvalSchema>;
-export const ApprovalModel = (mongoose.models.Approval ?? mongoose.model("Approval", approvalSchema)) as Model<ApprovalDoc>;
+export const ApprovalModel = (mongoose.models.Approval ??
+  mongoose.model("Approval", approvalSchema)) as Model<ApprovalDoc>;
 
 // ---------------------------------------------------------------------------
 // 9. agents (Writer: apps/api)
@@ -330,7 +373,8 @@ const agentSchema = new Schema(
 agentSchema.index({ "apiKeys.keyHash": 1 }, { unique: true, sparse: true });
 agentSchema.index({ "apiKeys.keyPrefix": 1 });
 export type AgentDoc = InferSchemaType<typeof agentSchema>;
-export const AgentModel = (mongoose.models.Agent ?? mongoose.model("Agent", agentSchema)) as Model<AgentDoc>;
+export const AgentModel = (mongoose.models.Agent ??
+  mongoose.model("Agent", agentSchema)) as Model<AgentDoc>;
 
 // ---------------------------------------------------------------------------
 // 10. tool_calls (Writer: apps/proxy)
@@ -352,7 +396,11 @@ const toolCallSchema = new Schema(
     ruleName: { type: String, required: true },
     reason: { type: String, required: true },
     capabilities: { type: [String], default: [] },
-    riskTier: { type: String, enum: ["safe", "low", "medium", "high", "critical"], default: "safe" },
+    riskTier: {
+      type: String,
+      enum: ["safe", "low", "medium", "high", "critical"],
+      default: "safe",
+    },
     anomalyScore: { type: Number },
     anomalyDegraded: { type: Boolean, default: false },
     injectionDetected: { type: Boolean, default: false },
@@ -372,7 +420,8 @@ toolCallSchema.index({ serverId: 1, createdAt: -1 });
 toolCallSchema.index({ decision: 1, createdAt: -1 });
 toolCallSchema.index({ toolName: 1, createdAt: -1 });
 export type ToolCallDoc = InferSchemaType<typeof toolCallSchema>;
-export const ToolCallModel = (mongoose.models.ToolCall ?? mongoose.model("ToolCall", toolCallSchema)) as Model<ToolCallDoc>;
+export const ToolCallModel = (mongoose.models.ToolCall ??
+  mongoose.model("ToolCall", toolCallSchema)) as Model<ToolCallDoc>;
 
 // ---------------------------------------------------------------------------
 // 11. audit_log (Append-only, hash-chained; Writers: proxy / api)
@@ -381,7 +430,11 @@ const auditLogSchema = new Schema(
   {
     sequence: { type: Number, required: true, unique: true },
     timestamp: { type: Date, required: true, default: Date.now },
-    actorType: { type: String, enum: ["user", "agent", "system", "proxy", "worker"], required: true },
+    actorType: {
+      type: String,
+      enum: ["user", "agent", "system", "proxy", "worker"],
+      required: true,
+    },
     actorId: { type: String, required: true },
     actorLabel: { type: String },
     action: { type: String, required: true },
@@ -398,7 +451,8 @@ auditLogSchema.index({ timestamp: -1 });
 auditLogSchema.index({ action: 1, timestamp: -1 });
 auditLogSchema.index({ resourceType: 1, resourceId: 1 });
 export type AuditLogDoc = InferSchemaType<typeof auditLogSchema>;
-export const AuditLogModel = (mongoose.models.AuditLog ?? mongoose.model("AuditLog", auditLogSchema)) as Model<AuditLogDoc>;
+export const AuditLogModel = (mongoose.models.AuditLog ??
+  mongoose.model("AuditLog", auditLogSchema)) as Model<AuditLogDoc>;
 
 // Internal sequence counter doc for atomic audit_log appends
 const counterSchema = new Schema(
@@ -406,7 +460,8 @@ const counterSchema = new Schema(
   { collection: "_counters" },
 );
 export type CounterDoc = InferSchemaType<typeof counterSchema>;
-export const CounterModel = (mongoose.models.Counter ?? mongoose.model("Counter", counterSchema)) as Model<CounterDoc>;
+export const CounterModel = (mongoose.models.Counter ??
+  mongoose.model("Counter", counterSchema)) as Model<CounterDoc>;
 
 // ---------------------------------------------------------------------------
 // 12. alerts (Writers: proxy / worker / api ack)
@@ -415,7 +470,16 @@ const alertSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ["drift", "poisoning", "exfiltration", "injection", "anomaly", "critical_finding", "policy_violation", "system"],
+      enum: [
+        "drift",
+        "poisoning",
+        "exfiltration",
+        "injection",
+        "anomaly",
+        "critical_finding",
+        "policy_violation",
+        "system",
+      ],
       required: true,
     },
     severity: { type: String, enum: ["info", "low", "medium", "high", "critical"], required: true },
@@ -438,4 +502,5 @@ alertSchema.index({ status: 1, severity: 1, createdAt: -1 });
 alertSchema.index({ type: 1, createdAt: -1 });
 alertSchema.index({ serverId: 1, createdAt: -1 });
 export type AlertDoc = InferSchemaType<typeof alertSchema>;
-export const AlertModel = (mongoose.models.Alert ?? mongoose.model("Alert", alertSchema)) as Model<AlertDoc>;
+export const AlertModel = (mongoose.models.Alert ??
+  mongoose.model("Alert", alertSchema)) as Model<AlertDoc>;

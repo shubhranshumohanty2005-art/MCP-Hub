@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema,
-} from "@modelcontextprotocol/sdk/types.js";
-import { AGENT_API_KEY_PREFIX, authenticateAgentRequest, extractRawApiKey, type AuthenticatedAgent } from "./auth/index.js";
+  AGENT_API_KEY_PREFIX,
+  authenticateAgentRequest,
+  extractRawApiKey,
+  type AuthenticatedAgent,
+} from "./auth/index.js";
 import type { ProxyConfig } from "./config.js";
 import { checkRateLimit, type RateLimitRedis } from "./ratelimit/index.js";
 import { createProxyMetrics, type ProxyMetrics } from "./metrics/index.js";
@@ -182,7 +184,12 @@ export function createProxyAppWithDeps(options: ProxyAppOptions): express.Expres
   // Agent authentication middleware for all /mcp endpoints (strictly fail-closed).
   app.use("/mcp", async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     if (!options.store || !options.gateway) {
-      sendError(res, 503, "PROXY_NOT_INITIALIZED", "Proxy gateway is not initialized; failing closed.");
+      sendError(
+        res,
+        503,
+        "PROXY_NOT_INITIALIZED",
+        "Proxy gateway is not initialized; failing closed.",
+      );
       return;
     }
 
@@ -241,7 +248,12 @@ export function createProxyAppWithDeps(options: ProxyAppOptions): express.Expres
     const agent = req.agent;
     const gateway = options.gateway;
     if (!agent || !gateway) {
-      sendError(res, 503, "PROXY_NOT_INITIALIZED", "Proxy gateway is not initialized; failing closed.");
+      sendError(
+        res,
+        503,
+        "PROXY_NOT_INITIALIZED",
+        "Proxy gateway is not initialized; failing closed.",
+      );
       return;
     }
 
@@ -272,7 +284,12 @@ export function createProxyAppWithDeps(options: ProxyAppOptions): express.Expres
   });
 
   app.delete("/mcp", (_req, res) => {
-    sendError(res, 405, "METHOD_NOT_ALLOWED", "Stateless MCP proxy does not hold persistent sessions.");
+    sendError(
+      res,
+      405,
+      "METHOD_NOT_ALLOWED",
+      "Stateless MCP proxy does not hold persistent sessions.",
+    );
   });
 
   // Final error handler: redact any leaked secrets from error messages.

@@ -39,7 +39,9 @@ function detectChangedFields(base: DiffToolInput, target: DiffToolInput): string
   if (canonicalizeJson(base.inputSchema ?? {}) !== canonicalizeJson(target.inputSchema ?? {})) {
     fields.push("inputSchema");
   }
-  if (canonicalizeJson(base.outputSchema ?? null) !== canonicalizeJson(target.outputSchema ?? null)) {
+  if (
+    canonicalizeJson(base.outputSchema ?? null) !== canonicalizeJson(target.outputSchema ?? null)
+  ) {
     fields.push("outputSchema");
   }
   return fields;

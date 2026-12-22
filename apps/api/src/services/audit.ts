@@ -2,10 +2,7 @@ import { appendAuditLog, type AppendAuditInput } from "@mcphub/db";
 import type { Logger } from "../config/logger.js";
 import { redactMetadata } from "../config/logger.js";
 
-export async function safeAppendAuditLog(
-  logger: Logger,
-  input: AppendAuditInput,
-): Promise<void> {
+export async function safeAppendAuditLog(logger: Logger, input: AppendAuditInput): Promise<void> {
   try {
     await appendAuditLog({
       ...input,

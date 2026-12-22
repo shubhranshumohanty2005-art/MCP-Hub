@@ -92,8 +92,7 @@ function parseApprovalMessage(raw: string): ApprovalMessagePayload | null {
       status: typeof inner.status === "string" ? inner.status : undefined,
       resolvedBy: typeof inner.resolvedBy === "string" ? inner.resolvedBy : undefined,
       note: typeof inner.note === "string" ? inner.note : undefined,
-      resolutionNote:
-        typeof inner.resolutionNote === "string" ? inner.resolutionNote : undefined,
+      resolutionNote: typeof inner.resolutionNote === "string" ? inner.resolutionNote : undefined,
       resolvedAt: typeof inner.resolvedAt === "string" ? inner.resolvedAt : undefined,
     };
   } catch {

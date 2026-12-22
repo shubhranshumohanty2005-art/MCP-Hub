@@ -5,8 +5,7 @@ export const E2E_BASE_URL =
   process.env.E2E_BASE_URL ?? process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:35173";
 
 const rawPrefix = process.env.E2E_CONSOLE_PREFIX ?? "/app";
-export const CONSOLE_PREFIX =
-  rawPrefix === "/" ? "" : `/${rawPrefix.replace(/^\/+|\/+$/g, "")}`;
+export const CONSOLE_PREFIX = rawPrefix === "/" ? "" : `/${rawPrefix.replace(/^\/+|\/+$/g, "")}`;
 
 /**
  * Builds a console route relative to E2E_CONSOLE_PREFIX (defaults to `/app`).

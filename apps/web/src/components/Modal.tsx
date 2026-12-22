@@ -40,7 +40,12 @@ export function Modal({
       <div className={`modal-panel ${wide ? "wide" : ""}`}>
         <div className="modal-header">
           <h2 className="section-title">{title}</h2>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close modal">
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            onClick={onClose}
+            aria-label="Close modal"
+          >
             <X size={16} />
           </button>
         </div>
@@ -86,7 +91,12 @@ export function Drawer({
       <div className="drawer-panel">
         <div className="modal-header">
           <h2 className="section-title">{title}</h2>
-          <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close drawer">
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon"
+            onClick={onClose}
+            aria-label="Close drawer"
+          >
             <X size={16} />
           </button>
         </div>

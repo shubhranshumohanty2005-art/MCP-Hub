@@ -105,8 +105,10 @@ export class DockerSandboxRunner implements SandboxRunner {
       dockerHost: options?.dockerHost,
       apiVersion: options?.apiVersion,
     });
-    this.networkName = options?.networkName ?? process.env.SANDBOX_NETWORK_NAME ?? DEFAULT_SANDBOX_NETWORK;
-    this.defaultSinkholeUrl = options?.defaultSinkholeUrl ?? process.env.SINKHOLE_URL ?? DEFAULT_SINKHOLE_URL;
+    this.networkName =
+      options?.networkName ?? process.env.SANDBOX_NETWORK_NAME ?? DEFAULT_SANDBOX_NETWORK;
+    this.defaultSinkholeUrl =
+      options?.defaultSinkholeUrl ?? process.env.SINKHOLE_URL ?? DEFAULT_SINKHOLE_URL;
     this.defaultSeccompPath = options?.seccompProfilePath;
     this.sinkholeControlUrl = options?.sinkholeControlUrl ?? process.env.SINKHOLE_CONTROL_URL;
   }
@@ -117,7 +119,9 @@ export class DockerSandboxRunner implements SandboxRunner {
     }
     const info = await this.client.json<DockerInfoResponse>("GET", "/info");
     const runtimes = info.Runtimes ?? {};
-    const runtime: "runsc" | "runc" = Object.prototype.hasOwnProperty.call(runtimes, "runsc") ? "runsc" : "runc";
+    const runtime: "runsc" | "runc" = Object.prototype.hasOwnProperty.call(runtimes, "runsc")
+      ? "runsc"
+      : "runc";
     const secOpts = info.SecurityOptions ?? [];
     const seccompSupported = secOpts.some((opt) => opt.toLowerCase().includes("seccomp"));
     this.cachedRuntimeInfo = { runtime, seccompSupported };
@@ -145,13 +149,17 @@ export class DockerSandboxRunner implements SandboxRunner {
   private async createContainer(spec: SandboxSpec, stdinOnce: boolean): Promise<SandboxHandle> {
     const { runtime, seccompSupported } = await this.getRuntimeInfo();
     if (!seccompSupported && runtime === "runc") {
-      throw new Error("Docker runtime reports seccomp disabled and gVisor (runsc) is unavailable; refusing to start sandbox.");
+      throw new Error(
+        "Docker runtime reports seccomp disabled and gVisor (runsc) is unavailable; refusing to start sandbox.",
+      );
     }
     if (spec.networkMode === "sinkhole_only") {
       await this.ensureSandboxNetwork();
     }
 
-    const seccompJson = loadSeccompProfileInline(spec.seccompProfilePath ?? this.defaultSeccompPath);
+    const seccompJson = loadSeccompProfileInline(
+      spec.seccompProfilePath ?? this.defaultSeccompPath,
+    );
     const body = buildContainerCreateBody({
       spec,
       runtime,
@@ -182,7 +190,10 @@ export class DockerSandboxRunner implements SandboxRunner {
     let attach: Awaited<ReturnType<DockerEngineClient["attachContainer"]>> | null = null;
     try {
       attach = await this.client.attachContainer(handle.containerId);
-      await this.client.request("POST", `/containers/${encodeURIComponent(handle.containerId)}/start`);
+      await this.client.request(
+        "POST",
+        `/containers/${encodeURIComponent(handle.containerId)}/start`,
+      );
 
       let closed = false;
       const close = async (): Promise<void> => {
@@ -251,7 +262,10 @@ export class DockerSandboxRunner implements SandboxRunner {
         attach?.stderr.once("close", done);
       });
 
-      const startRes = await this.client.request("POST", `/containers/${encodeURIComponent(handle.containerId)}/start`);
+      const startRes = await this.client.request(
+        "POST",
+        `/containers/${encodeURIComponent(handle.containerId)}/start`,
+      );
       if (startRes.statusCode >= 300) {
         throw new DockerApiError(
           `Failed to start sandbox container ${handle.containerId}: HTTP ${startRes.statusCode} ${startRes.body}`,
@@ -266,7 +280,12 @@ export class DockerSandboxRunner implements SandboxRunner {
       attach.socket.end();
 
       const waitPromise = this.client
-        .json<DockerWaitResponse>("POST", `/containers/${encodeURIComponent(handle.containerId)}/wait`, undefined, limits.timeoutMs + 5_000)
+        .json<DockerWaitResponse>(
+          "POST",
+          `/containers/${encodeURIComponent(handle.containerId)}/wait`,
+          undefined,
+          limits.timeoutMs + 5_000,
+        )
         .then((res) => {
           exitCode = typeof res.StatusCode === "number" ? res.StatusCode : null;
         });
@@ -281,7 +300,9 @@ export class DockerSandboxRunner implements SandboxRunner {
 
       if (race === "timeout") {
         timedOut = true;
-        await this.client.request("POST", `/containers/${encodeURIComponent(handle.containerId)}/kill`).catch(() => undefined);
+        await this.client
+          .request("POST", `/containers/${encodeURIComponent(handle.containerId)}/kill`)
+          .catch(() => undefined);
         await waitPromise.catch(() => undefined);
       }
 
@@ -361,9 +382,12 @@ export class DockerSandboxRunner implements SandboxRunner {
     const capDropAll = capDrop.includes("ALL") && capAdd.length === 0;
 
     const secOpts = hostConfig.SecurityOpt ?? [];
-    const noNewPrivileges = secOpts.some((o) => o === "no-new-privileges:true" || o === "no-new-privileges");
+    const noNewPrivileges = secOpts.some(
+      (o) => o === "no-new-privileges:true" || o === "no-new-privileges",
+    );
     const seccompEnabled =
-      handle.runtime === "runsc" || secOpts.some((o) => o.startsWith("seccomp=") && !o.endsWith("=unconfined"));
+      handle.runtime === "runsc" ||
+      secOpts.some((o) => o.startsWith("seccomp=") && !o.endsWith("=unconfined"));
 
     const binds = hostConfig.Binds ?? [];
     const hcMounts = hostConfig.Mounts ?? [];
@@ -390,9 +414,16 @@ export class DockerSandboxRunner implements SandboxRunner {
         "DELETE",
         `/containers/${encodeURIComponent(handle.containerId)}?force=1&v=1`,
       );
-      if (res.statusCode !== 200 && res.statusCode !== 204 && res.statusCode !== 404 && res.statusCode !== 409) {
+      if (
+        res.statusCode !== 200 &&
+        res.statusCode !== 204 &&
+        res.statusCode !== 404 &&
+        res.statusCode !== 409
+      ) {
         // Best-effort log; never throw during cleanup when container is already tearing down.
-        console.warn(`[sandbox-runner] destroy returned HTTP ${res.statusCode} for ${handle.containerId}`);
+        console.warn(
+          `[sandbox-runner] destroy returned HTTP ${res.statusCode} for ${handle.containerId}`,
+        );
       }
     } catch {
       // Idempotent cleanup: swallow connection/not-found errors during teardown.

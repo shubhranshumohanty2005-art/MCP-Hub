@@ -250,12 +250,16 @@ describe("condition matching", () => {
 
   it("matches capabilitiesAll and capabilitiesMax including empty capabilitiesMax", () => {
     const allRule = [makeRule({ conditions: { capabilitiesAll: ["read", "write"] } })];
-    expect(evaluatePolicy(allRule, baseInput({ capabilities: ["read", "write", "network"] })).decision).toBe("allow");
+    expect(
+      evaluatePolicy(allRule, baseInput({ capabilities: ["read", "write", "network"] })).decision,
+    ).toBe("allow");
     expect(evaluatePolicy(allRule, baseInput({ capabilities: ["read"] })).decision).toBe("block");
 
     const emptyMaxRule = [makeRule({ conditions: { capabilitiesMax: [] } })];
     expect(evaluatePolicy(emptyMaxRule, baseInput({ capabilities: [] })).decision).toBe("allow");
-    expect(evaluatePolicy(emptyMaxRule, baseInput({ capabilities: ["read"] })).decision).toBe("block");
+    expect(evaluatePolicy(emptyMaxRule, baseInput({ capabilities: ["read"] })).decision).toBe(
+      "block",
+    );
   });
 
   it("matches argumentPatterns with path, nested array index, and negate", () => {
@@ -273,19 +277,21 @@ describe("condition matching", () => {
         ruleId: "allow-non-secret",
         effect: "allow",
         conditions: {
-          argumentPatterns: [
-            { path: "items.0.path", regex: "\\.env$", negate: true },
-          ],
+          argumentPatterns: [{ path: "items.0.path", regex: "\\.env$", negate: true }],
         },
       }),
     ];
 
     expect(
-      evaluatePolicy(rules, baseInput({ arguments: { target: { url: "http://169.254.169.254/latest" } } })).ruleId,
+      evaluatePolicy(
+        rules,
+        baseInput({ arguments: { target: { url: "http://169.254.169.254/latest" } } }),
+      ).ruleId,
     ).toBe("block-internal-ssrf");
 
     expect(
-      evaluatePolicy(rules, baseInput({ arguments: { items: [{ path: "/app/index.ts" }] } })).decision,
+      evaluatePolicy(rules, baseInput({ arguments: { items: [{ path: "/app/index.ts" }] } }))
+        .decision,
     ).toBe("allow");
 
     expect(

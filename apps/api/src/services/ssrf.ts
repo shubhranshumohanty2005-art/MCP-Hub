@@ -116,7 +116,16 @@ export function isBlockedIpv6(ip: string): boolean {
   // Unspecified ::
   if (groups.every((g) => g === 0)) return true;
   // Loopback ::1
-  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0 && g6 === 0 && g7 === 1) {
+  if (
+    g0 === 0 &&
+    g1 === 0 &&
+    g2 === 0 &&
+    g3 === 0 &&
+    g4 === 0 &&
+    g5 === 0 &&
+    g6 === 0 &&
+    g7 === 1
+  ) {
     return true;
   }
   // IPv4-mapped ::ffff:a.b.c.d or IPv4-compatible ::a.b.c.d
@@ -170,7 +179,11 @@ export async function assertSafeExternalUrl(
   }
 
   if (parsed.username || parsed.password) {
-    throw new ApiError(400, "SSRF_CREDENTIALS_BLOCKED", "URLs with embedded credentials are not allowed");
+    throw new ApiError(
+      400,
+      "SSRF_CREDENTIALS_BLOCKED",
+      "URLs with embedded credentials are not allowed",
+    );
   }
 
   const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
@@ -202,7 +215,11 @@ export async function assertSafeExternalUrl(
   }
 
   if (!addresses || addresses.length === 0) {
-    throw new ApiError(400, "SSRF_DNS_FAILED", `Hostname "${hostname}" did not resolve to any address`);
+    throw new ApiError(
+      400,
+      "SSRF_DNS_FAILED",
+      `Hostname "${hostname}" did not resolve to any address`,
+    );
   }
 
   for (const entry of addresses) {
@@ -253,7 +270,11 @@ export async function safeFetchExternalUrl(
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
         if (!location) {
-          throw new ApiError(400, "SSRF_INVALID_REDIRECT", "Redirect response missing Location header");
+          throw new ApiError(
+            400,
+            "SSRF_INVALID_REDIRECT",
+            "Redirect response missing Location header",
+          );
         }
         if (hop === maxRedirects) {
           throw new ApiError(400, "SSRF_TOO_MANY_REDIRECTS", "Exceeded maximum redirect hops");
@@ -281,7 +302,11 @@ export async function safeFetchExternalUrl(
             total += value.byteLength;
             if (total > maxBytes) {
               await reader.cancel();
-              throw new ApiError(413, "REMOTE_PAYLOAD_TOO_LARGE", "Remote response exceeds size limit");
+              throw new ApiError(
+                413,
+                "REMOTE_PAYLOAD_TOO_LARGE",
+                "Remote response exceeds size limit",
+              );
             }
             chunks.push(Buffer.from(value));
           }

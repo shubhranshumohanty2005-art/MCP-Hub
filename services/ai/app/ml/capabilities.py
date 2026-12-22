@@ -155,9 +155,7 @@ def tag_tool_capabilities(tool: TagCapabilityTool) -> TagCapabilitiesResult:
                     reasons.append(f"{cap}:{label}({key})")
 
     # Avoid double-counting purely generic read hints if no destructive/write/network verb matched
-    capabilities: list[Capability] = [
-        cap for cap in ("read", "write", "network", "destructive") if scores[cap] >= 0.45
-    ]
+    capabilities: list[Capability] = [cap for cap in ("read", "write", "network", "destructive") if scores[cap] >= 0.45]
 
     if not capabilities:
         if any(scores[c] > 0 for c in scores):

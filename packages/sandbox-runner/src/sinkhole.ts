@@ -36,7 +36,10 @@ export async function fetchSinkholeEvents(
   }
 }
 
-export async function clearSinkholeEvents(sinkholeBaseUrl: string, timeoutMs = 5_000): Promise<void> {
+export async function clearSinkholeEvents(
+  sinkholeBaseUrl: string,
+  timeoutMs = 5_000,
+): Promise<void> {
   const url = new URL("/_events", sinkholeBaseUrl);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);

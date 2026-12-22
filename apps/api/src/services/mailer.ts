@@ -33,7 +33,11 @@ export function createNodemailerMailer(config: ApiConfig, logger: Logger): Maile
           }
         : {}),
     });
-    logger.info("SMTP mailer configured", { host, port: config.smtp.port, secure: config.smtp.secure });
+    logger.info("SMTP mailer configured", {
+      host,
+      port: config.smtp.port,
+      secure: config.smtp.secure,
+    });
   } else {
     logger.warn("SMTP_HOST not configured; Email OTP requests will return 503 SMTP_NOT_CONFIGURED");
   }

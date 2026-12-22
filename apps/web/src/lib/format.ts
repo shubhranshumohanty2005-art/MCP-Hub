@@ -12,17 +12,6 @@ export function formatDateTime(value: string | null | undefined): string {
   });
 }
 
-export function formatShortTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
-
 export function formatRelativeTime(value: string | null | undefined): string {
   if (!value) return "—";
   const d = new Date(value);
@@ -39,7 +28,10 @@ export function formatRelativeTime(value: string | null | undefined): string {
   return d.toLocaleDateString();
 }
 
-export function formatCountdown(expiresAt: string, nowMs: number = Date.now()): {
+export function formatCountdown(
+  expiresAt: string,
+  nowMs: number = Date.now(),
+): {
   label: string;
   expired: boolean;
   remainingSec: number;
@@ -75,8 +67,4 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
   } catch {
     return false;
   }
-}
-
-export function formatCsvSafe(text: string): string {
-  return text.replace(/_/g, " ");
 }

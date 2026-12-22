@@ -5,7 +5,12 @@ import { PaginationQuerySchema, ScanStatusSchema } from "@mcphub/shared";
 import type { AppDeps } from "../../types/context.js";
 import { asyncHandler, ApiError } from "../../middleware/errorHandler.js";
 import { requireRole } from "../../middleware/rbac.js";
-import { assertObjectId, getParam, validateBody, validateQuery } from "../../middleware/validate.js";
+import {
+  assertObjectId,
+  getParam,
+  validateBody,
+  validateQuery,
+} from "../../middleware/validate.js";
 import { safeAppendAuditLog } from "../../services/audit.js";
 import { serializeScan } from "../../services/serializers.js";
 
@@ -98,7 +103,9 @@ export function createScansRouter(deps: AppDeps): Router {
             versionId,
             idempotencyKey,
             imageRef: `mcphub/sandbox-${server.slug}`,
-            command: version.command ? [version.command, ...(version.args ?? [])] : ["node", "index.js"],
+            command: version.command
+              ? [version.command, ...(version.args ?? [])]
+              : ["node", "index.js"],
             envKeys: version.envKeys ?? [],
             tools: tools.map((t) => ({
               name: t.name,
