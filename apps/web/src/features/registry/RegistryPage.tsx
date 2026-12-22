@@ -208,7 +208,7 @@ export function RegistryPage() {
                   {query.data!.items.map((srv) => {
                     const live = scanProgressByServerId[srv.id];
                     return (
-                      <tr key={srv.id} className="clickable" onClick={() => navigate(`/servers/${srv.id}`)}>
+                      <tr key={srv.id} className="clickable" onClick={() => navigate(`/app/servers/${srv.id}`)}>
                         <td>
                           <div style={{ fontWeight: 600 }}>{srv.name}</div>
                           <div className="text-xs mono text-muted">{srv.slug}</div>
@@ -256,7 +256,7 @@ export function RegistryPage() {
                   type="button"
                   className="kpi-card"
                   style={{ gap: 10 }}
-                  onClick={() => navigate(`/servers/${srv.id}`)}
+                  onClick={() => navigate(`/app/servers/${srv.id}`)}
                 >
                   <div className="row-between" style={{ width: "100%", alignItems: "flex-start" }}>
                     <div style={{ minWidth: 0 }}>

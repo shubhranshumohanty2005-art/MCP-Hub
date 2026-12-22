@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, Loader2, Mail, Shield } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { ApiError } from "../../lib/api/client";
@@ -7,6 +8,7 @@ import { OtpInput } from "../../components/OtpInput";
 type Step = "choose" | "otp-email" | "otp-code";
 
 export function LoginPage() {
+  const navigate = useNavigate();
   const { signInWithGoogle, requestEmailOtp, verifyEmailOtp, firebaseReady } = useAuth();
   const [step, setStep] = useState<Step>("choose");
   const [email, setEmail] = useState("");
@@ -28,6 +30,7 @@ export function LoginPage() {
     setBusy(true);
     try {
       await signInWithGoogle();
+      navigate("/app", { replace: true });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google Sign-In failed. Please try again.");
     } finally {
@@ -72,6 +75,7 @@ export function LoginPage() {
     setBusy(true);
     try {
       await verifyEmailOtp(email.trim(), targetCode);
+      navigate("/app", { replace: true });
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         setError(`${err.message} (requestId: ${err.requestId})`);
@@ -86,14 +90,20 @@ export function LoginPage() {
   return (
     <main className="login-layout">
       <div className="login-card">
-        <div className="row" style={{ gap: 12 }}>
-          <span className="sidebar-brand-mark" style={{ width: 32, height: 32 }} aria-hidden="true">
-            <Shield size={18} />
-          </span>
-          <div>
-            <h1 className="page-title">MCP Hub</h1>
-            <p className="text-xs text-muted">Security Registry, Scanner & Policy Proxy</p>
+        <div className="row-between">
+          <div className="row" style={{ gap: 12 }}>
+            <span className="sidebar-brand-mark" style={{ width: 32, height: 32 }} aria-hidden="true">
+              <Shield size={18} />
+            </span>
+            <div>
+              <h1 className="page-title">MCP Hub</h1>
+              <p className="text-xs text-muted">Security Registry, Scanner &amp; Policy Proxy</p>
+            </div>
           </div>
+          <Link to="/" className="text-xs text-muted row" style={{ gap: 4 }}>
+            <ArrowLeft size={12} aria-hidden="true" />
+            Home
+          </Link>
         </div>
 
         {!firebaseReady ? (

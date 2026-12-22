@@ -119,7 +119,7 @@ export function AddServerWizard({ open, onClose }: { open: boolean; onClose: () 
               type="button"
               className="btn btn-primary"
               onClick={() => {
-                const target = `/servers/${created.serverId}`;
+                const target = `/app/servers/${created.serverId}`;
                 resetAndClose();
                 navigate(target);
               }}

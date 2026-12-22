@@ -102,7 +102,7 @@ export function DashboardPage() {
 
       {/* KPI Strip — every KPI clicks through to a filtered view */}
       <section className="grid-kpi" aria-label="Key security metrics">
-        <button type="button" className="kpi-card" onClick={() => navigate("/registry")}>
+        <button type="button" className="kpi-card" onClick={() => navigate("/app/registry")}>
           <span className="kpi-label">
             <span>Registered Servers</span>
             <Server size={14} aria-hidden="true" />
@@ -114,7 +114,7 @@ export function DashboardPage() {
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/traces?decision=block")}>
+        <button type="button" className="kpi-card" onClick={() => navigate("/app/traces?decision=block")}>
           <span className="kpi-label">
             <span>Blocked Calls</span>
             <Ban size={14} style={{ color: "var(--risk-critical)" }} aria-hidden="true" />
@@ -128,7 +128,7 @@ export function DashboardPage() {
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/approvals?status=pending")}>
+        <button type="button" className="kpi-card" onClick={() => navigate("/app/approvals?status=pending")}>
           <span className="kpi-label">
             <span>Pending Approvals</span>
             <Clock size={14} style={{ color: "var(--risk-medium)" }} aria-hidden="true" />
@@ -142,7 +142,7 @@ export function DashboardPage() {
           </span>
         </button>
 
-        <button type="button" className="kpi-card" onClick={() => navigate("/traces?tab=alerts&status=open")}>
+        <button type="button" className="kpi-card" onClick={() => navigate("/app/traces?tab=alerts&status=open")}>
           <span className="kpi-label">
             <span>Open Drift Alerts</span>
             <AlertTriangle size={14} style={{ color: "var(--risk-high)" }} aria-hidden="true" />
@@ -197,7 +197,7 @@ export function DashboardPage() {
                   style={{ cursor: "pointer" }}
                   onClick={(entry) => {
                     const tier = (entry as unknown as { tier?: string })?.tier;
-                    if (tier) navigate(`/registry?riskTier=${encodeURIComponent(tier)}`);
+                    if (tier) navigate(`/app/registry?riskTier=${encodeURIComponent(tier)}`);
                   }}
                 >
                   {tierData.map((entry) => (
@@ -213,7 +213,7 @@ export function DashboardPage() {
                 key={t.tier}
                 type="button"
                 className="btn btn-ghost btn-sm"
-                onClick={() => navigate(`/registry?riskTier=${t.tier}`)}
+                onClick={() => navigate(`/app/registry?riskTier=${t.tier}`)}
               >
                 <RiskBadge tier={t.tier} />
                 <span className="tabular-nums">{t.count}</span>
@@ -228,7 +228,7 @@ export function DashboardPage() {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => navigate("/traces?decision=block")}
+              onClick={() => navigate("/app/traces?decision=block")}
             >
               Inspect blocked <ArrowUpRight size={13} aria-hidden="true" />
             </button>
@@ -268,7 +268,7 @@ export function DashboardPage() {
                   fill="var(--risk-critical)"
                   radius={[4, 4, 0, 0]}
                   style={{ cursor: "pointer" }}
-                  onClick={() => navigate("/traces?decision=block")}
+                  onClick={() => navigate("/app/traces?decision=block")}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -311,7 +311,7 @@ export function DashboardPage() {
                 type="button"
                 className="kpi-card"
                 style={{ padding: 12, gap: 6 }}
-                onClick={() => navigate(`/traces?tab=findings&owaspLlm=${encodeURIComponent(code)}`)}
+                onClick={() => navigate(`/app/traces?tab=findings&owaspLlm=${encodeURIComponent(code)}`)}
               >
                 <div className="row-between" style={{ width: "100%" }}>
                   <span className="text-mono-sm" style={{ fontWeight: 600, color: "var(--color-accent)" }}>

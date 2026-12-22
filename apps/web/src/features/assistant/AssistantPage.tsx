@@ -69,11 +69,11 @@ export function AssistantPage() {
 
   const handleCitation = (citation: AssistantResponse["citations"][number]) => {
     if (citation.type === "server") {
-      navigate(`/servers/${encodeURIComponent(citation.id)}`);
+      navigate(`/app/servers/${encodeURIComponent(citation.id)}`);
       return;
     }
     if (citation.type === "finding") {
-      navigate(`/traces?tab=findings`);
+      navigate(`/app/traces?tab=findings`);
       return;
     }
     if (citation.url && isSafeHttpUrl(citation.url)) {

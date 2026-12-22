@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Bell,
   Bot,
@@ -26,14 +26,14 @@ import { useHotkeys } from "../hooks/useHotkeys";
 import { useApprovals, useServers } from "../lib/api/hooks";
 
 const NAV_ITEMS = [
-  { to: "/", label: "Dashboard", Icon: LayoutDashboard, end: true },
-  { to: "/registry", label: "Registry", Icon: Server },
-  { to: "/graph", label: "Permission Graph", Icon: GitFork },
-  { to: "/policies", label: "Policies", Icon: ShieldCheck },
-  { to: "/approvals", label: "Approvals", Icon: CheckSquare, badgeKey: "approvals" as const },
-  { to: "/traces", label: "Traces & Audit", Icon: ScrollText },
-  { to: "/assistant", label: "Assistant", Icon: Bot },
-  { to: "/settings", label: "Settings", Icon: Settings },
+  { to: "/app", label: "Dashboard", Icon: LayoutDashboard, end: true },
+  { to: "/app/registry", label: "Registry", Icon: Server },
+  { to: "/app/graph", label: "Permission Graph", Icon: GitFork },
+  { to: "/app/policies", label: "Policies", Icon: ShieldCheck },
+  { to: "/app/approvals", label: "Approvals", Icon: CheckSquare, badgeKey: "approvals" as const },
+  { to: "/app/traces", label: "Traces & Audit", Icon: ScrollText },
+  { to: "/app/assistant", label: "Assistant", Icon: Bot },
+  { to: "/app/settings", label: "Settings", Icon: Settings },
 ];
 
 const CONN_LABEL = {
@@ -96,12 +96,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <aside className={`sidebar ${mobileOpen ? "mobile-open" : ""}`} aria-label="Primary navigation">
-        <div className="sidebar-brand">
+        <Link to="/app" className="sidebar-brand" style={{ color: "var(--text-primary)", textDecoration: "none" }}>
           <span className="sidebar-brand-mark" aria-hidden="true">
             <Shield size={14} />
           </span>
           {!collapsed || mobileOpen ? <span className="sidebar-brand-text">MCP Hub</span> : null}
-        </div>
+        </Link>
 
         <nav className="sidebar-nav">
           {!collapsed || mobileOpen ? <span className="sidebar-group-label">Security Console</span> : null}
@@ -173,7 +173,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="btn btn-ghost btn-icon"
-              onClick={() => navigate("/approvals?status=pending")}
+              onClick={() => navigate("/app/approvals?status=pending")}
               aria-label={`Pending approvals: ${pendingCount}`}
             >
               <Bell size={16} aria-hidden="true" />
@@ -223,7 +223,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     role="menuitem"
                     onClick={() => {
                       setUserMenuOpen(false);
-                      navigate("/settings");
+                      navigate("/app/settings");
                     }}
                   >
                     <Settings size={14} aria-hidden="true" />
@@ -317,7 +317,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       key={srv.id}
                       type="button"
                       className="palette-item"
-                      onClick={() => jump(`/servers/${srv.id}`)}
+                      onClick={() => jump(`/app/servers/${srv.id}`)}
                     >
                       <Server size={15} className="text-muted" aria-hidden="true" />
                       <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>

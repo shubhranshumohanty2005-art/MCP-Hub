@@ -7,6 +7,7 @@ import { HubEventsProvider } from "./hooks/useHubEvents";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppShell } from "./components/AppShell";
 import { ErrorState, LoadingSkeleton } from "./components/StatePanels";
+import { LandingPage } from "./features/landing/LandingPage";
 import { LoginPage } from "./features/login/LoginPage";
 import { DashboardPage } from "./features/dashboard/DashboardPage";
 import { RegistryPage } from "./features/registry/RegistryPage";
@@ -28,7 +29,15 @@ const queryClient = new QueryClient({
   },
 });
 
-function AuthenticatedRoutes() {
+function LoginRoute() {
+  const { firebaseUser } = useAuth();
+  if (firebaseUser) {
+    return <Navigate to="/app" replace />;
+  }
+  return <LoginPage />;
+}
+
+function ProtectedAppRoutes() {
   const { firebaseUser, profile, loading, profileError, refreshProfile, signOut } = useAuth();
 
   if (loading) {
@@ -40,12 +49,7 @@ function AuthenticatedRoutes() {
   }
 
   if (!firebaseUser) {
-    return (
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    );
+    return <Navigate to="/login" replace />;
   }
 
   if (profileError && !profile) {
@@ -68,17 +72,16 @@ function AuthenticatedRoutes() {
   return (
     <AppShell>
       <Routes>
-        <Route path="/" element={<DashboardPage />} />
-        <Route path="/registry" element={<RegistryPage />} />
-        <Route path="/servers/:serverId" element={<ServerDetailPage />} />
-        <Route path="/graph" element={<PermissionGraphPage />} />
-        <Route path="/policies" element={<PoliciesPage />} />
-        <Route path="/approvals" element={<ApprovalsPage />} />
-        <Route path="/traces" element={<TracesAuditPage />} />
-        <Route path="/assistant" element={<AssistantPage />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="registry" element={<RegistryPage />} />
+        <Route path="servers/:serverId" element={<ServerDetailPage />} />
+        <Route path="graph" element={<PermissionGraphPage />} />
+        <Route path="policies" element={<PoliciesPage />} />
+        <Route path="approvals" element={<ApprovalsPage />} />
+        <Route path="traces" element={<TracesAuditPage />} />
+        <Route path="assistant" element={<AssistantPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/app" replace />} />
       </Routes>
     </AppShell>
   );
@@ -93,7 +96,12 @@ export function App() {
             <AuthProvider>
               <HubEventsProvider>
                 <BrowserRouter>
-                  <AuthenticatedRoutes />
+                  <Routes>
+                    <Route path="/" element={<LandingPage />} />
+                    <Route path="/login" element={<LoginRoute />} />
+                    <Route path="/app/*" element={<ProtectedAppRoutes />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Routes>
                 </BrowserRouter>
               </HubEventsProvider>
             </AuthProvider>
