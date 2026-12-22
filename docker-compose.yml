@@ -207,10 +207,13 @@ services:
       AI_SERVICE_URL: http://ai:8000
       SINKHOLE_URL: http://sinkhole:8080
       SINKHOLE_CONTROL_URL: http://sinkhole:8080
+      TRIVY_CACHE_DIR: /root/.cache/trivy
+      SCANNER_CLI_TIMEOUT_MS: "150000"
       SANDBOX_NETWORK_NAME: ${SANDBOX_NETWORK_NAME:-mcphub-sandbox-net}
       SANDBOX_SECCOMP_PROFILE: /app/infra/seccomp/mcp-sandbox.json
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - trivy_cache:/root/.cache/trivy
     depends_on:
       mongo:
         condition: service_healthy
@@ -310,3 +313,4 @@ volumes:
   mlflow_data:
   prometheus_data:
   grafana_data:
+  trivy_cache:

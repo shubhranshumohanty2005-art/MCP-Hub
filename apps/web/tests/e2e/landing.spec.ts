@@ -39,9 +39,9 @@ test.describe("Public Landing Page (/)", () => {
       // Architecture section
       expect(bodyText).toMatch(/architecture|registry|worker|control plane|proxy/i);
 
-      // FAQ keyboard accordion: support native <details><summary> or button[aria-expanded]
+      // FAQ keyboard accordion: target visible FAQ trigger (ignore mobile nav menu button)
       const accordionTrigger = page
-        .locator('section:has-text("FAQ") button[aria-expanded], [aria-label*="FAQ" i] button[aria-expanded], button[aria-expanded]')
+        .locator('#faq button[aria-expanded], section:has-text("FAQ") button[aria-expanded], [aria-label*="FAQ" i] button[aria-expanded]')
         .first();
       const detailsSummary = page
         .locator('section:has-text("FAQ") summary, details summary')

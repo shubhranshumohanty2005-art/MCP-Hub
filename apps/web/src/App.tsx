@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "./context/ThemeContext";
@@ -8,16 +9,37 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppShell } from "./components/AppShell";
 import { ErrorState, LoadingSkeleton } from "./components/StatePanels";
 import { LandingPage } from "./features/landing/LandingPage";
-import { LoginPage } from "./features/login/LoginPage";
-import { DashboardPage } from "./features/dashboard/DashboardPage";
-import { RegistryPage } from "./features/registry/RegistryPage";
-import { ServerDetailPage } from "./features/servers/ServerDetailPage";
-import { PermissionGraphPage } from "./features/graph/PermissionGraphPage";
-import { PoliciesPage } from "./features/policies/PoliciesPage";
-import { ApprovalsPage } from "./features/approvals/ApprovalsPage";
-import { TracesAuditPage } from "./features/traces/TracesAuditPage";
-import { AssistantPage } from "./features/assistant/AssistantPage";
-import { SettingsPage } from "./features/settings/SettingsPage";
+
+const LoginPage = lazy(() =>
+  import("./features/login/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const DashboardPage = lazy(() =>
+  import("./features/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })),
+);
+const RegistryPage = lazy(() =>
+  import("./features/registry/RegistryPage").then((m) => ({ default: m.RegistryPage })),
+);
+const ServerDetailPage = lazy(() =>
+  import("./features/servers/ServerDetailPage").then((m) => ({ default: m.ServerDetailPage })),
+);
+const PermissionGraphPage = lazy(() =>
+  import("./features/graph/PermissionGraphPage").then((m) => ({ default: m.PermissionGraphPage })),
+);
+const PoliciesPage = lazy(() =>
+  import("./features/policies/PoliciesPage").then((m) => ({ default: m.PoliciesPage })),
+);
+const ApprovalsPage = lazy(() =>
+  import("./features/approvals/ApprovalsPage").then((m) => ({ default: m.ApprovalsPage })),
+);
+const TracesAuditPage = lazy(() =>
+  import("./features/traces/TracesAuditPage").then((m) => ({ default: m.TracesAuditPage })),
+);
+const AssistantPage = lazy(() =>
+  import("./features/assistant/AssistantPage").then((m) => ({ default: m.AssistantPage })),
+);
+const SettingsPage = lazy(() =>
+  import("./features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage })),
+);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,7 +56,17 @@ function LoginRoute() {
   if (firebaseUser) {
     return <Navigate to="/app" replace />;
   }
-  return <LoginPage />;
+  return (
+    <Suspense
+      fallback={
+        <div style={{ padding: 32, maxWidth: 480, margin: "64px auto" }}>
+          <LoadingSkeleton variant="cards" rows={1} />
+        </div>
+      }
+    >
+      <LoginPage />
+    </Suspense>
+  );
 }
 
 function ProtectedAppRoutes() {
@@ -71,18 +103,20 @@ function ProtectedAppRoutes() {
 
   return (
     <AppShell>
-      <Routes>
-        <Route index element={<DashboardPage />} />
-        <Route path="registry" element={<RegistryPage />} />
-        <Route path="servers/:serverId" element={<ServerDetailPage />} />
-        <Route path="graph" element={<PermissionGraphPage />} />
-        <Route path="policies" element={<PoliciesPage />} />
-        <Route path="approvals" element={<ApprovalsPage />} />
-        <Route path="traces" element={<TracesAuditPage />} />
-        <Route path="assistant" element={<AssistantPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route path="*" element={<Navigate to="/app" replace />} />
-      </Routes>
+      <Suspense fallback={<LoadingSkeleton variant="dashboard" />}>
+        <Routes>
+          <Route index element={<DashboardPage />} />
+          <Route path="registry" element={<RegistryPage />} />
+          <Route path="servers/:serverId" element={<ServerDetailPage />} />
+          <Route path="graph" element={<PermissionGraphPage />} />
+          <Route path="policies" element={<PoliciesPage />} />
+          <Route path="approvals" element={<ApprovalsPage />} />
+          <Route path="traces" element={<TracesAuditPage />} />
+          <Route path="assistant" element={<AssistantPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route path="*" element={<Navigate to="/app" replace />} />
+        </Routes>
+      </Suspense>
     </AppShell>
   );
 }

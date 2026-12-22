@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -35,9 +35,55 @@ const NAV_LINKS = [
   { href: "#demo-flow", label: "Demo" },
   { href: "#problem", label: "Problem" },
   { href: "#features", label: "Features" },
+  { href: "#screenshots", label: "Screenshots" },
   { href: "#how-it-works", label: "How it works" },
   { href: "#architecture", label: "Architecture" },
   { href: "#faq", label: "FAQ" },
+];
+
+const CONSOLE_SCREENSHOTS = [
+  {
+    src: "/screenshots/dashboard.png",
+    width: 1440,
+    height: 922,
+    title: "Security Dashboard",
+    caption: "Risk-tier breakdown, blocked calls trend, pending approvals, drift alerts, and OWASP LLM Top 10 grid.",
+  },
+  {
+    src: "/screenshots/registry.png",
+    width: 1440,
+    height: 900,
+    title: "MCP Server Registry",
+    caption: "Semantic search, status and capability filters, risk scores, and server onboarding.",
+  },
+  {
+    src: "/screenshots/server-detail.png",
+    width: 1440,
+    height: 900,
+    title: "Server Detail & Findings",
+    caption: "Deterministic 0–100 risk breakdown, findings evidence, revealed hidden Unicode, and approval controls.",
+  },
+  {
+    src: "/screenshots/graph.png",
+    width: 1440,
+    height: 900,
+    title: "Permission Graph",
+    caption: "Interactive React Flow map from agents to servers to tools colored by effective policy decision.",
+  },
+  {
+    src: "/screenshots/policies.png",
+    width: 1440,
+    height: 900,
+    title: "Policy Engine",
+    caption: "Deterministic rule builder, plain-language preview, and live evaluation against sample calls.",
+  },
+  {
+    src: "/screenshots/approvals.png",
+    width: 1440,
+    height: 900,
+    title: "Human Approval Queue",
+    caption: "Pending risky tool calls with arguments, risk rationale, timeout countdown, and approve/deny actions.",
+  },
 ];
 
 const POISONING_SAMPLE =
@@ -156,6 +202,20 @@ export function LandingPage() {
   const { theme, toggleTheme } = useTheme();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [openFaqId, setOpenFaqId] = useState<string | null>(FAQS[0]?.id ?? null);
+  const [lightboxShot, setLightboxShot] = useState<(typeof CONSOLE_SCREENSHOTS)[number] | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!lightboxShot) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightboxShot(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxShot]);
 
   const toggleFaq = (id: string) => {
     setOpenFaqId((current) => (current === id ? null : id));
@@ -478,6 +538,52 @@ export function LandingPage() {
           </div>
         </section>
 
+        {/* Console Screenshots */}
+        <section id="screenshots" className="landing-section" aria-labelledby="screenshots-heading">
+          <div className="landing-container">
+            <div className="landing-section-head">
+              <span className="landing-eyebrow">Console Preview · Demo Fixture Data</span>
+              <h2 id="screenshots-heading" className="landing-h2">
+                Inspect every risk, finding, and policy decision in one console.
+              </h2>
+              <p className="landing-lead">
+                Captured from the compiled React console rendered with deterministic Playwright E2E
+                demo fixtures (no live credentials or customer data). Select any preview to zoom.
+              </p>
+            </div>
+
+            <div className="landing-shot-grid">
+              {CONSOLE_SCREENSHOTS.map((shot) => (
+                <figure key={shot.src} className="landing-shot-card">
+                  <button
+                    type="button"
+                    className="landing-shot-btn"
+                    onClick={() => setLightboxShot(shot)}
+                    aria-label={`Zoom screenshot: ${shot.title}`}
+                  >
+                    <img
+                      src={shot.src}
+                      width={shot.width}
+                      height={shot.height}
+                      alt={`${shot.title} — demo fixture preview`}
+                      loading="lazy"
+                      decoding="async"
+                      className="landing-shot-img"
+                    />
+                  </button>
+                  <figcaption className="landing-shot-caption">
+                    <div className="row-between">
+                      <span className="landing-shot-title">{shot.title}</span>
+                      <span className="landing-shot-tag">Demo data</span>
+                    </div>
+                    <p className="landing-shot-desc">{shot.caption}</p>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* How It Works */}
         <section id="how-it-works" className="landing-section" aria-labelledby="how-heading">
           <div className="landing-container">
@@ -631,6 +737,46 @@ export function LandingPage() {
           </div>
         </div>
       </footer>
+
+      {lightboxShot ? (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${lightboxShot.title} screenshot preview`}
+          onClick={() => setLightboxShot(null)}
+        >
+          <div
+            className="landing-lightbox-panel"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div className="row">
+                <h2 className="landing-h3">{lightboxShot.title}</h2>
+                <span className="landing-shot-tag">Demo fixture data</span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                onClick={() => setLightboxShot(null)}
+                aria-label="Close screenshot preview"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="landing-lightbox-body">
+              <img
+                src={lightboxShot.src}
+                width={lightboxShot.width}
+                height={lightboxShot.height}
+                alt={`${lightboxShot.title} — full-size demo fixture preview`}
+                className="landing-lightbox-img"
+              />
+              <p className="text-xs text-muted">{lightboxShot.caption}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -408,7 +408,7 @@
 .btn-primary {
   background: var(--color-accent);
   border-color: var(--color-accent);
-  color: #FFFFFF;
+  color: var(--text-inverse);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -619,7 +619,7 @@
 .badge-low { color: var(--risk-low); background: var(--risk-low-bg); border-color: var(--risk-low-border); }
 .badge-medium { color: var(--risk-medium); background: var(--risk-medium-bg); border-color: var(--risk-medium-border); }
 .badge-high { color: var(--risk-high); background: var(--risk-high-bg); border-color: var(--risk-high-border); }
-.badge-critical { color: var(--risk-critical); background: var(--risk-critical-bg); border-color: var(--risk-critical-border); }
+.badge-critical { color: var(--risk-critical-text); background: var(--risk-critical-bg); border-color: var(--risk-critical-border); }
 .badge-accent { color: var(--color-accent); background: var(--color-accent-tint); border-color: var(--color-accent-border); }
 
 .chip-hash {
@@ -1146,6 +1146,41 @@
 .flow-node.selected {
   border-color: var(--color-accent);
   box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.flow-container .react-flow__controls {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.flow-container .react-flow__controls-button {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--text-primary);
+  fill: var(--text-primary);
+}
+
+.flow-container .react-flow__controls-button:hover {
+  background: var(--bg-raised);
+}
+
+.flow-container .react-flow__controls-button:last-child {
+  border-bottom: none;
+}
+
+.flow-container .react-flow__attribution {
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  border-top-left-radius: var(--radius-sm);
+  border-top: 1px solid var(--border-default);
+  border-left: 1px solid var(--border-default);
+}
+
+.flow-container .react-flow__attribution a {
+  color: var(--text-muted);
 }
 
 /* Callout Alert Banner */

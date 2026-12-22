@@ -33,6 +33,7 @@
   --risk-high-border: rgba(251, 122, 60, 0.32);
 
   --risk-critical: #F43F5E;
+  --risk-critical-text: #FB7185;
   --risk-critical-bg: rgba(244, 63, 94, 0.12);
   --risk-critical-border: rgba(244, 63, 94, 0.32);
 
@@ -74,6 +75,7 @@
   --risk-high-border: rgba(194, 65, 12, 0.30);
 
   --risk-critical: #BE123C;
+  --risk-critical-text: #BE123C;
   --risk-critical-bg: rgba(190, 18, 60, 0.10);
   --risk-critical-border: rgba(190, 18, 60, 0.30);
 
