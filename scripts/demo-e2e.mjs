@@ -19,6 +19,7 @@
  */
 import crypto from "node:crypto";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,10 +53,12 @@ async function main() {
   }
 
   // 2. Connect to real MongoDB via @mcphub/db
-  const db = await import(path.join(ROOT, "packages/db/dist/index.js"));
-  const shared = await import(path.join(ROOT, "packages/shared/dist/index.js"));
-  const policyPkg = await import(path.join(ROOT, "packages/policy-engine/dist/index.js"));
-  const workerScan = await import(path.join(ROOT, "apps/worker/dist/static-pipeline.js"));
+  // Dynamic ESM imports need file:// URLs on Windows (pathToFileURL handles drive letters).
+  const importModule = (filePath) => import(pathToFileURL(filePath).href);
+  const db = await importModule(path.join(ROOT, "packages/db/dist/index.js"));
+  const shared = await importModule(path.join(ROOT, "packages/shared/dist/index.js"));
+  const policyPkg = await importModule(path.join(ROOT, "packages/policy-engine/dist/index.js"));
+  const workerScan = await importModule(path.join(ROOT, "apps/worker/dist/static-pipeline.js"));
 
   await db.connectMongo(process.env.MONGO_URI);
   console.log("[OK] Connected to MongoDB");
