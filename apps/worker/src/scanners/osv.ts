@@ -78,10 +78,11 @@ export async function runOsvScanner(options: {
 }): Promise<ScannerExecutionResult> {
   const start = Date.now();
   const binary = options.binary ?? "osv-scanner";
-  // osv-scanner exits 0 (clean), 1 (vulns found), 128 (no lockfiles found).
+  // osv-scanner v2.8+: `scan source --allow-no-lockfiles` exits 0 (clean / no lockfiles), 1 (vulns found).
+  // Retain exit code 128 handling as a defensive fallback for older versions/no-source responses.
   const execRes = await execFileSafe(
     binary,
-    ["scan", "--format", "json", "-r", options.targetDir],
+    ["scan", "source", "--format", "json", "--allow-no-lockfiles", "-r", options.targetDir],
     { timeoutMs: options.timeoutMs ?? 90_000 },
   );
 
