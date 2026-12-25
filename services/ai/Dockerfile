@@ -26,12 +26,12 @@ ARG MODEL_ASSET_SHA256=2c808ef47d313cc8ebe7d7279ae8f0e03b3f470af1f0ab74e91357aeb
 ENV CLASSIFIER_MODEL_PATH=/models/mcp-poison-classifier
 
 RUN useradd -m -u 10001 mcphub \
-    && mkdir -p /opt/hf-cache /models \
+    && mkdir -p /opt/hf-cache /models /var/lib/mcphub-ai \
     && MODEL_ASSET_URL="${MODEL_ASSET_URL}" MODEL_ASSET_SHA256="${MODEL_ASSET_SHA256}" python -c "import hashlib, os, tarfile, urllib.request; url=os.environ['MODEL_ASSET_URL']; want=os.environ['MODEL_ASSET_SHA256'].lower(); dst='/tmp/model.tar.gz'; print('Downloading', url); urllib.request.urlretrieve(url, dst); h=hashlib.sha256(); f=open(dst,'rb'); [h.update(c) for c in iter(lambda: f.read(1048576), b'')]; f.close(); got=h.hexdigest().lower(); print('SHA-256:', got); assert got==want, f'Checksum mismatch: expected {want}, got {got}'; tarfile.open(dst,'r:gz').extractall('/models', filter='data'); os.remove(dst)" \
     && test -f /models/mcp-poison-classifier/model.safetensors \
     && test -f /models/mcp-poison-classifier/config.json \
     && chmod 644 /models/mcp-poison-classifier/* \
-    && chown -R mcphub:mcphub /opt/hf-cache /models /app
+    && chown -R mcphub:mcphub /opt/hf-cache /models /var/lib/mcphub-ai /app
 
 USER 10001:10001
 RUN python -c "from sentence_transformers import SentenceTransformer; m = SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2'); v = m.encode(['warmup'], normalize_embeddings=True); print('Cached embedding shape:', v.shape)"

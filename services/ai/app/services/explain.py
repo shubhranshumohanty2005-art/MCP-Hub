@@ -24,7 +24,7 @@ async def explain_finding(request: ExplainRequest, llm_client: LLMClient) -> Exp
         cve_ids=cve_ids,
     )
 
-    completion = await llm_client.complete_json(namespace="explain", messages=messages)
+    completion = await llm_client.complete_json(namespace="explain", messages=messages, task="explain")
     explanation, remediation, citations = validate_explain_output(
         completion.content,
         allowed_citations=allowed_citations,
