@@ -155,3 +155,18 @@ export interface HubEvent<T extends HubEventType = HubEventType, P = unknown> {
   injectionDetected: boolean;
 }
 ```
+
+### 8. `llm.model_changed`
+- **Publisher:** `apps/api` (when ingesting LLM registry events from `services/ai`)
+- **Payload:**
+```ts
+{
+  eventId: string;
+  task: "explain" | "assistant" | "system";
+  eventType: string;
+  oldModel?: string | null;
+  newModel?: string | null;
+  reason: string;
+  alertId?: string;
+}
+```

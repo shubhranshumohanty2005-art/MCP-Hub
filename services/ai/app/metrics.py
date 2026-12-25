@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 REQUEST_COUNT = Counter(
     "mcphub_ai_requests_total",
@@ -30,6 +30,30 @@ LLM_CACHE_HITS = Counter(
 LLM_LATENCY = Histogram(
     "mcphub_ai_llm_latency_seconds",
     "LLM call latency in seconds",
+    ["provider"],
+)
+
+LLM_SWITCHES = Counter(
+    "mcphub_ai_llm_switches_total",
+    "Total LLM model switch events",
+    ["task", "trigger", "event_type"],
+)
+
+LLM_EVAL_RUNS = Counter(
+    "mcphub_ai_llm_eval_runs_total",
+    "Total LLM candidate verification suite runs",
+    ["task", "outcome"],
+)
+
+LLM_CIRCUIT_OPEN = Gauge(
+    "mcphub_ai_llm_circuit_open",
+    "Whether a model circuit breaker is currently open (1=open, 0=closed or half_open)",
+    ["provider", "model"],
+)
+
+LLM_CATALOG_CHECK_STATUS = Gauge(
+    "mcphub_ai_llm_catalog_check_status",
+    "Latest provider /models catalog check outcome (1=ok, 0=error)",
     ["provider"],
 )
 

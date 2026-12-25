@@ -98,8 +98,11 @@ services:
       QDRANT_URL: http://qdrant:6333
       MLFLOW_TRACKING_URI: http://mlflow:5000
       CLASSIFIER_MODEL_PATH: /models/mcp-poison-classifier
+      API_INTERNAL_URL: http://api:4000
+      LLM_STATE_PATH: /var/lib/mcphub-ai/llm_state.json
     volumes:
       - ./services/ai/models/mcp-poison-classifier:/models/mcp-poison-classifier:ro
+      - ai_state:/var/lib/mcphub-ai
     ports:
       - "127.0.0.1:${AI_PORT:-8000}:8000"
     depends_on:
@@ -314,6 +317,7 @@ volumes:
   redis_data:
   qdrant_data:
   mlflow_data:
+  ai_state:
   prometheus_data:
   grafana_data:
   trivy_cache:

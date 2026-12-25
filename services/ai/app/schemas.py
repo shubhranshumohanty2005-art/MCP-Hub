@@ -248,3 +248,197 @@ class AssistantResponse(BaseModel):
     evidenceComplete: bool
     missingEvidenceNote: str | None = None
     modelUsed: str
+
+
+# ---------------------------------------------------------------------------
+# LLM failover registry & lifecycle schemas (docs/contracts/ai-openapi.yaml)
+# ---------------------------------------------------------------------------
+
+LlmTaskName = Literal["explain", "assistant"]
+LlmCatalogStatus = Literal["ok", "auth_error", "error", "unconfigured"]
+LlmLifecycleStatus = Literal["active", "deprecated", "retired", "unknown"]
+LlmCircuitState = Literal["closed", "open", "half_open"]
+LlmTaskHealthStatus = Literal["healthy", "fallback", "degraded", "unavailable"]
+LlmErrorKind = Literal[
+    "retired",
+    "rate_limit",
+    "timeout",
+    "outage",
+    "auth_error",
+    "invalid_output",
+    "non_chat",
+    "unknown",
+]
+LlmEventTrigger = Literal[
+    "startup_check",
+    "daily_check",
+    "runtime_detected",
+    "admin_pin",
+    "admin_unpin",
+    "admin_rollback",
+    "admin_test",
+    "admin_settings",
+]
+LlmEventType = Literal[
+    "model_switched",
+    "model_switch_failed",
+    "pinned_model_retired",
+    "model_pinned",
+    "model_unpinned",
+    "model_rolled_back",
+    "auto_switch_toggled",
+    "model_tested",
+]
+LlmTestCheckName = Literal[
+    "json_validity",
+    "citation_grounding",
+    "prompt_injection_resistance",
+    "latency",
+]
+
+
+class LlmTestCheck(BaseModel):
+    name: LlmTestCheckName
+    passed: bool
+    latencyMs: float = Field(ge=0.0)
+    detail: str
+
+
+class LlmTestResult(BaseModel):
+    model: str = Field(min_length=1)
+    task: LlmTaskName | None = None
+    passed: bool
+    checkedAt: datetime
+    latencyMs: float = Field(ge=0.0)
+    error: str | None = None
+    errorKind: LlmErrorKind | None = None
+    checks: list[LlmTestCheck]
+
+
+class LlmTaskRequirements(BaseModel):
+    minContext: int = Field(gt=0)
+    requireJson: bool
+    requireChat: bool
+    latencyLimitMs: int = Field(gt=0)
+
+
+class LlmTaskState(BaseModel):
+    task: LlmTaskName
+    displayName: str
+    requirements: LlmTaskRequirements
+    allowlist: list[str]
+    activeModel: str | None = None
+    effectiveModel: str | None = None
+    preferredModel: str | None = None
+    previousModel: str | None = None
+    pinnedModel: str | None = None
+    fallbackActive: bool
+    status: LlmTaskHealthStatus
+    lastError: str | None = None
+    lastCheckedAt: datetime | None = None
+    lastSwitchedAt: datetime | None = None
+
+
+class LlmProviderHealth(BaseModel):
+    provider: LlmProviderName
+    configured: bool
+    catalogStatus: LlmCatalogStatus
+    modelCount: int = Field(ge=0)
+    lastCheckedAt: datetime | None = None
+    lastError: str | None = None
+
+
+class LlmModelRecord(BaseModel):
+    id: str
+    provider: LlmProviderName
+    model: str
+    source: Literal["allowlist", "discovered"]
+    chatCapable: bool
+    skipReason: str | None = None
+    contextLength: int | None = None
+    inCatalog: bool
+    lifecycleStatus: LlmLifecycleStatus
+    circuitState: LlmCircuitState
+    consecutiveFailures: int = Field(ge=0)
+    lastErrorKind: LlmErrorKind | None = None
+    lastError: str | None = None
+    lastCheckedAt: datetime | None = None
+    lastLatencyMs: float | None = None
+    openUntil: datetime | None = None
+    lastTestResult: LlmTestResult | None = None
+
+
+class LlmSwitchEvent(BaseModel):
+    eventId: str = Field(min_length=1)
+    timestamp: datetime
+    task: Literal["explain", "assistant", "system"]
+    trigger: LlmEventTrigger
+    eventType: LlmEventType
+    oldModel: str | None = None
+    newModel: str | None = None
+    reason: str = Field(min_length=1)
+    actorLabel: str | None = None
+    testResults: LlmTestResult | None = None
+
+
+class LlmLockedEmbedding(BaseModel):
+    model: str
+    dim: int = Field(gt=0)
+    autoSwitchAllowed: Literal[False] = False
+    reason: str
+
+
+class LlmLockedClassifier(BaseModel):
+    modelPath: str
+    mode: ClassifierMode
+    autoSwitchAllowed: Literal[False] = False
+    reason: str
+
+
+class LlmLockedModels(BaseModel):
+    embedding: LlmLockedEmbedding
+    classifier: LlmLockedClassifier
+
+
+class LlmRegistryState(BaseModel):
+    autoSwitchEnabled: bool
+    allowDiscovery: bool
+    checkIntervalSeconds: int = Field(gt=0)
+    lastCatalogCheckAt: datetime | None = None
+    nextCatalogCheckAt: datetime | None = None
+    lockedModels: LlmLockedModels
+    providers: list[LlmProviderHealth]
+    tasks: list[LlmTaskState]
+    models: list[LlmModelRecord]
+    history: list[LlmSwitchEvent]
+
+
+class LlmTestRequest(BaseModel):
+    task: LlmTaskName | None = None
+    model: str | None = Field(default=None, min_length=3, max_length=200)
+    runCatalogCheck: bool = False
+    actorLabel: str | None = Field(default=None, max_length=200)
+
+
+class LlmTestResponse(BaseModel):
+    registry: LlmRegistryState
+    testResults: list[LlmTestResult]
+
+
+class LlmPinRequest(BaseModel):
+    task: LlmTaskName
+    model: str | None = Field(default=None, min_length=3, max_length=200)
+    reason: str | None = Field(default=None, max_length=500)
+    actorLabel: str | None = Field(default=None, max_length=200)
+
+
+class LlmRollbackRequest(BaseModel):
+    task: LlmTaskName
+    targetModel: str | None = Field(default=None, min_length=3, max_length=200)
+    reason: str | None = Field(default=None, max_length=500)
+    actorLabel: str | None = Field(default=None, max_length=200)
+
+
+class LlmSettingsUpdateRequest(BaseModel):
+    autoSwitchEnabled: bool
+    actorLabel: str | None = Field(default=None, max_length=200)

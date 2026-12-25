@@ -95,7 +95,7 @@ async def ask_assistant(request: AssistantRequest, llm_client: LLMClient) -> Ass
         missing_evidence_note=missing_note,
     )
 
-    completion = await llm_client.complete_json(namespace="assistant", messages=messages)
+    completion = await llm_client.complete_json(namespace="assistant", messages=messages, task="assistant")
     answer, citations = validate_assistant_output(
         completion.content,
         allowed_citations=allowed_citations,

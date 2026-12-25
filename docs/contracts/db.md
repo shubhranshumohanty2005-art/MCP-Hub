@@ -311,3 +311,25 @@
   - `resolvedAt`: `Date` (optional)
   - `createdAt`, `updatedAt`: `Date`
 - **Indexes:** `{ status: 1, severity: 1, createdAt: -1 }`, `{ type: 1, createdAt: -1 }`, `{ serverId: 1, createdAt: -1 }`
+
+---
+
+## 13. `llm_model_events`
+- **Writer:** `apps/api` (idempotent event ingestion from `services/ai`)
+- **Fields:**
+  - `eventId`: `string` (required, unique)
+  - `timestamp`: `Date` (required)
+  - `task`: `"explain" | "assistant" | "system"` (required)
+  - `trigger`: `string` (required)
+  - `eventType`: `string` (required)
+  - `oldModel`: `string` (nullable)
+  - `newModel`: `string` (nullable)
+  - `reason`: `string` (required)
+  - `actorLabel`: `string` (nullable)
+  - `testResults`: `object` (nullable)
+  - `alertId`: `ObjectId` ref `alerts` (optional)
+  - `auditRecorded`: `boolean` (default `false`)
+  - `emailStatus`: `"sent" | "skipped" | "failed" | "not_required"` (default `"not_required"`)
+  - `emailError`: `string` (nullable)
+  - `createdAt`, `updatedAt`: `Date`
+- **Indexes:** `{ eventId: 1 }` unique, `{ timestamp: -1 }`, `{ task: 1, timestamp: -1 }`

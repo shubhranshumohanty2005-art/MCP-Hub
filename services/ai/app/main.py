@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 
 from fastapi import Depends, FastAPI, Request
@@ -13,6 +16,8 @@ from app.auth import require_internal_token
 from app.config import get_settings
 from app.errors import get_request_id, register_exception_handlers
 from app.llm.client import LLMClient
+from app.llm.notifier import LlmEventNotifier
+from app.llm.registry import LlmRegistry
 from app.metrics import ANOMALY_SCORES, CLASSIFIER_PREDICTIONS, REQUEST_COUNT, REQUEST_ERRORS
 from app.ml.anomaly import AnomalyScorer
 from app.ml.capabilities import tag_capabilities
@@ -33,6 +38,12 @@ from app.schemas import (
     ExplainRequest,
     ExplainResponse,
     HealthResponse,
+    LlmPinRequest,
+    LlmRegistryState,
+    LlmRollbackRequest,
+    LlmSettingsUpdateRequest,
+    LlmTestRequest,
+    LlmTestResponse,
     ModelsStatusResponse,
     SearchRequest,
     SearchResponse,
@@ -43,8 +54,26 @@ from app.services.assistant import ask_assistant
 from app.services.explain import explain_finding
 
 
+def _background_checks_disabled() -> bool:
+    if os.getenv("PYTEST_CURRENT_TEST"):
+        return True
+    raw = os.getenv("LLM_DISABLE_BACKGROUND_CHECKS", "").strip().lower()
+    return raw in {"1", "true", "yes", "on"}
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
+
+    @asynccontextmanager
+    async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
+        registry: LlmRegistry = fastapi_app.state.llm_registry
+        if not _background_checks_disabled():
+            await registry.start_scheduler()
+        try:
+            yield
+        finally:
+            await registry.stop_scheduler()
+
     app = FastAPI(
         title="MCP Hub AI & ML Service",
         version=settings.service_version,
@@ -52,16 +81,28 @@ def create_app() -> FastAPI:
             "Embeddings, semantic search, tool description poisoning classification, capability tagging, "
             "anomaly scoring, server clustering, finding explanations, and grounded RAG assistant."
         ),
+        lifespan=lifespan,
     )
 
     register_exception_handlers(app)
 
     # Singletons wired on app.state for clean test overrides
+    classifier = PoisonClassifier(settings)
+    llm_notifier = LlmEventNotifier(settings)
+    llm_registry = LlmRegistry(
+        settings,
+        notifier=llm_notifier,
+        classifier_mode_provider=lambda: classifier.mode,
+    )
+    llm_client = LLMClient(settings, registry=llm_registry)
+
     app.state.settings = settings
     app.state.embedding_service = EmbeddingService(settings)
-    app.state.classifier = PoisonClassifier(settings)
+    app.state.classifier = classifier
     app.state.anomaly_scorer = AnomalyScorer(threshold=settings.anomaly_threshold)
-    app.state.llm_client = LLMClient(settings)
+    app.state.llm_notifier = llm_notifier
+    app.state.llm_registry = llm_registry
+    app.state.llm_client = llm_client
 
     @app.middleware("http")
     async def request_context_middleware(request: Request, call_next):
@@ -86,13 +127,13 @@ def create_app() -> FastAPI:
     @app.get("/ready", response_model=HealthResponse)
     async def ready(request: Request) -> JSONResponse:
         emb_service: EmbeddingService = request.app.state.embedding_service
-        classifier: PoisonClassifier = request.app.state.classifier
+        cls_service: PoisonClassifier = request.app.state.classifier
         qdrant_ok = await emb_service.check_qdrant_ready()
         embedding_ok, embedding_status = await asyncio.to_thread(emb_service.check_model_ready)
         checks: dict[str, str] = {
             "qdrant": "ok" if qdrant_ok else "down",
             "embeddings": embedding_status,
-            "classifier": f"ok:{classifier.mode}",
+            "classifier": f"ok:{cls_service.mode}",
         }
         all_ok = qdrant_ok and embedding_ok
         status = "ok" if all_ok else "error"
@@ -112,18 +153,62 @@ def create_app() -> FastAPI:
     @app.get("/models/status", response_model=ModelsStatusResponse, dependencies=[Depends(require_internal_token)])
     async def models_status(request: Request) -> ModelsStatusResponse:
         emb_service: EmbeddingService = request.app.state.embedding_service
-        classifier: PoisonClassifier = request.app.state.classifier
-        llm_client: LLMClient = request.app.state.llm_client
+        cls_service: PoisonClassifier = request.app.state.classifier
+        client_obj: LLMClient = request.app.state.llm_client
         runtime_settings = request.app.state.settings
 
         qdrant_ok = await emb_service.check_qdrant_ready()
-        llm_statuses = await llm_client.verify_providers()
+        llm_statuses = await client_obj.verify_providers()
         return ModelsStatusResponse(
             embeddingModel=runtime_settings.embedding_model,
             embeddingDim=runtime_settings.embedding_dim,
-            classifierMode=classifier.mode,
+            classifierMode=cls_service.mode,
             qdrantConnected=qdrant_ok,
             llmProviders=llm_statuses,
+        )
+
+    @app.get("/llm/registry", response_model=LlmRegistryState, dependencies=[Depends(require_internal_token)])
+    async def get_llm_registry(request: Request) -> LlmRegistryState:
+        registry: LlmRegistry = request.app.state.llm_registry
+        return registry.get_state()
+
+    @app.post("/llm/test", response_model=LlmTestResponse, dependencies=[Depends(require_internal_token)])
+    async def test_llm_models(payload: LlmTestRequest, request: Request) -> LlmTestResponse:
+        registry: LlmRegistry = request.app.state.llm_registry
+        reg_state, results = await registry.run_manual_test(
+            task=payload.task,
+            model=payload.model,
+            run_catalog_check=payload.runCatalogCheck,
+            actor_label=payload.actorLabel,
+        )
+        return LlmTestResponse(registry=reg_state, testResults=results)
+
+    @app.post("/llm/pin", response_model=LlmRegistryState, dependencies=[Depends(require_internal_token)])
+    async def pin_llm_model(payload: LlmPinRequest, request: Request) -> LlmRegistryState:
+        registry: LlmRegistry = request.app.state.llm_registry
+        return await registry.pin_model(
+            task=payload.task,
+            model=payload.model,
+            reason=payload.reason,
+            actor_label=payload.actorLabel,
+        )
+
+    @app.post("/llm/rollback", response_model=LlmRegistryState, dependencies=[Depends(require_internal_token)])
+    async def rollback_llm_model(payload: LlmRollbackRequest, request: Request) -> LlmRegistryState:
+        registry: LlmRegistry = request.app.state.llm_registry
+        return await registry.rollback_model(
+            task=payload.task,
+            target_model=payload.targetModel,
+            reason=payload.reason,
+            actor_label=payload.actorLabel,
+        )
+
+    @app.patch("/llm/settings", response_model=LlmRegistryState, dependencies=[Depends(require_internal_token)])
+    async def update_llm_settings(payload: LlmSettingsUpdateRequest, request: Request) -> LlmRegistryState:
+        registry: LlmRegistry = request.app.state.llm_registry
+        return await registry.update_settings(
+            auto_switch_enabled=payload.autoSwitchEnabled,
+            actor_label=payload.actorLabel,
         )
 
     @app.post("/embed", response_model=EmbedResponse, dependencies=[Depends(require_internal_token)])
@@ -162,8 +247,8 @@ def create_app() -> FastAPI:
         payload: ClassifyDescriptionRequest,
         request: Request,
     ) -> ClassifyDescriptionResponse:
-        classifier: PoisonClassifier = request.app.state.classifier
-        batch = classifier.classify(payload.items)
+        cls_service: PoisonClassifier = request.app.state.classifier
+        batch = cls_service.classify(payload.items)
         for item in batch.results:
             CLASSIFIER_PREDICTIONS.labels(item.label, batch.mode).inc()
         return ClassifyDescriptionResponse(modelUsed=batch.model_used, results=batch.results)
@@ -193,13 +278,13 @@ def create_app() -> FastAPI:
 
     @app.post("/explain", response_model=ExplainResponse, dependencies=[Depends(require_internal_token)])
     async def explain(payload: ExplainRequest, request: Request) -> ExplainResponse:
-        llm_client: LLMClient = request.app.state.llm_client
-        return await explain_finding(payload, llm_client)
+        client_obj: LLMClient = request.app.state.llm_client
+        return await explain_finding(payload, client_obj)
 
     @app.post("/assistant", response_model=AssistantResponse, dependencies=[Depends(require_internal_token)])
     async def assistant(payload: AssistantRequest, request: Request) -> AssistantResponse:
-        llm_client: LLMClient = request.app.state.llm_client
-        return await ask_assistant(payload, llm_client)
+        client_obj: LLMClient = request.app.state.llm_client
+        return await ask_assistant(payload, client_obj)
 
     return app
 

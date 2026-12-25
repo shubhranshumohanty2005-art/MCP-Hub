@@ -40,6 +40,14 @@ export type Agent = Schemas["Agent"];
 export type DashboardSummary = Schemas["DashboardSummary"];
 export type PermissionGraph = Schemas["PermissionGraph"];
 export type AssistantResponse = Schemas["AssistantResponse"];
+export type LlmRegistryState = Schemas["LlmRegistryState"];
+export type LlmTaskState = Schemas["LlmTaskState"];
+export type LlmModelRecord = Schemas["LlmModelRecord"];
+export type LlmProviderHealth = Schemas["LlmProviderHealth"];
+export type LlmSwitchEvent = Schemas["LlmSwitchEvent"];
+export type LlmTestResult = Schemas["LlmTestResult"];
+export type LlmTestCheck = Schemas["LlmTestCheck"];
+export type LlmTestResponse = Schemas["LlmTestResponse"];
 
 export type AuditVerifyReport =
   paths["/api/v1/audit/verify"]["get"]["responses"]["200"]["content"]["application/json"];

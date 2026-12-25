@@ -189,6 +189,17 @@ Four pinned external CLIs baked into `infra/docker/Dockerfile.node` (`worker` st
 - Enable hooks with `git config core.hooksPath .githooks`.
 - `.githooks/pre-commit` scans staged changes; `.githooks/pre-push` scans full git history (both work inside git worktrees).
 
+## Automatic LLM Model Failover & Upgrade
+
+MCP Hub manages free-tier **NVIDIA NIM** and **Groq** chat models without hardcoded model IDs in source code:
+
+- **Per-task registry (`services/ai`):** Ordered allowlists and requirements (minimum context length, JSON output, chat support, latency limit) are seeded from environment variables (`LLM_EXPLAIN_MODELS`, `LLM_ASSISTANT_MODELS`, or `LLM_PROVIDER_ORDER` + `GROQ_MODEL`/`NVIDIA_MODEL`).
+- **Locked non-LLM models:** `EMBEDDING_MODEL` (changing requires Qdrant re-indexing and admin approval) and the local DistilBERT poisoning classifier are never auto-switched.
+- **Retirement vs. transient errors:** Provider `/models` catalogs are checked on startup and daily (`LLM_CHECK_INTERVAL_SECONDS=86400`). Only confirmed removals (missing from a healthy HTTP 200 `/models` list, HTTP `410`, or `model_decommissioned` / `model_not_found` / `Function not found for account`) trigger permanent switching. Rate limits (`429`), timeouts, `5xx` outages, and bad API keys (`401`/`403`) use temporary circuit-breaker fallback and return to the preferred model when it recovers.
+- **Verification test set:** Newly discovered free-tier chat models (skipping embedding, speech/TTS, moderation/guard, and explicitly paid/enterprise entries) are promoted only after passing a zero-tool probe suite: valid JSON, grounded citations, prompt-injection resistance, and latency limit. When nothing passes, the service fails explicitly (`503 LLM_NO_SUITABLE_MODEL`) — never faking answers or deciding allow/block.
+- **Persistence, audit, alerts & email:** Active models and bounded history persist atomically in the `ai_state` Docker volume (`/var/lib/mcphub-ai/llm_state.json`). Every switch is ingested idempotently into MongoDB (`llm_model_events`), recorded in the hash-chained `audit_log`, raised as a dashboard alert, broadcast over WebSocket (`llm.model_changed`), and emailed to `ADMIN_EMAIL` when SMTP is configured.
+- **Admin UI & RBAC:** Manage active models, health, circuit breakers, switch history, `"Test now"`, pin/unpin, rollback, and auto-switching ON/OFF in **Settings → LLM Models** (`admin` role only). Service-to-service event ingestion (`POST /api/v1/internal/llm/events`) requires `INTERNAL_SERVICE_TOKEN` and rejects browser `Origin` headers.
+
 ## Known Limitations
 
 - **gVisor (`runsc`):** Not available on default Windows Docker Desktop. `DockerSandboxRunner` automatically uses `runsc` when available on a Linux host, otherwise runs hardened `runc` with `infra/seccomp/mcp-sandbox.json`, `CapDrop: ALL`, `no-new-privileges`, read-only rootfs, resource limits, canary secrets, and `internal: true` sinkhole networking.

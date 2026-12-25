@@ -10,7 +10,8 @@ export type HubEventType =
   | "approval.requested"
   | "approval.resolved"
   | "call.blocked"
-  | "call.logged";
+  | "call.logged"
+  | "llm.model_changed";
 
 export interface HubEvent<T extends HubEventType = HubEventType, P = unknown> {
   eventId: string;
@@ -113,4 +114,14 @@ export interface CallLoggedPayload {
   latencyMs: number;
   anomalyScore?: number;
   injectionDetected: boolean;
+}
+
+export interface LlmModelChangedPayload {
+  eventId: string;
+  task: "explain" | "assistant" | "system";
+  eventType: string;
+  oldModel?: string | null;
+  newModel?: string | null;
+  reason: string;
+  alertId?: string;
 }

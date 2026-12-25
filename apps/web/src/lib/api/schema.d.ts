@@ -1696,6 +1696,282 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/llm/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get LLM model registry, health, circuit breakers, locked models, and switch history (admin only) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Current LLM registry state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LlmRegistryState"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/llm/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run catalog check and/or live task verification test suite (admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        task?: "explain" | "assistant";
+                        model?: string;
+                        /** @default false */
+                        runCatalogCheck?: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Test results and updated registry state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LlmTestResponse"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/llm/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pin or unpin a model for a task (admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        task: "explain" | "assistant";
+                        model: string | null;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated registry state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LlmRegistryState"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/llm/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Roll back a task to its previous or specified model (admin only) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        task: "explain" | "assistant";
+                        targetModel?: string;
+                        reason?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated registry state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LlmRegistryState"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/llm/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Toggle automatic LLM model switching (admin only) */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        autoSwitchEnabled: boolean;
+                    };
+                };
+            };
+            responses: {
+                /** @description Updated registry state */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["LlmRegistryState"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        trace?: never;
+    };
+    "/api/v1/internal/llm/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ingest LLM switch/health events from services/ai (INTERNAL_SERVICE_TOKEN bearer auth) */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        events: components["schemas"]["LlmSwitchEvent"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description Ingestion summary */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            ingested: number;
+                            duplicates: number;
+                        };
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                503: components["responses"]["ServiceUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -2164,6 +2440,138 @@ export type components = {
             evidenceComplete: boolean;
             missingEvidenceNote?: string | null;
             modelUsed: string;
+        };
+        LlmTestCheck: {
+            /** @enum {string} */
+            name: "json_validity" | "citation_grounding" | "prompt_injection_resistance" | "latency";
+            passed: boolean;
+            latencyMs: number;
+            detail: string;
+        };
+        LlmTestResult: {
+            model: string;
+            /** @enum {string} */
+            task?: "explain" | "assistant";
+            passed: boolean;
+            /** Format: date-time */
+            checkedAt: string;
+            latencyMs: number;
+            error?: string | null;
+            /** @enum {string|null} */
+            errorKind?: "retired" | "rate_limit" | "timeout" | "outage" | "auth_error" | "invalid_output" | "non_chat" | "unknown" | null;
+            checks: components["schemas"]["LlmTestCheck"][];
+        };
+        LlmTaskState: {
+            /** @enum {string} */
+            task: "explain" | "assistant";
+            displayName: string;
+            requirements: {
+                minContext: number;
+                requireJson: boolean;
+                requireChat: boolean;
+                latencyLimitMs: number;
+            };
+            allowlist: string[];
+            activeModel: string | null;
+            effectiveModel: string | null;
+            preferredModel: string | null;
+            previousModel: string | null;
+            pinnedModel: string | null;
+            fallbackActive: boolean;
+            /** @enum {string} */
+            status: "healthy" | "fallback" | "degraded" | "unavailable";
+            lastError: string | null;
+            /** Format: date-time */
+            lastCheckedAt: string | null;
+            /** Format: date-time */
+            lastSwitchedAt: string | null;
+        };
+        LlmProviderHealth: {
+            /** @enum {string} */
+            provider: "nvidia" | "groq";
+            configured: boolean;
+            /** @enum {string} */
+            catalogStatus: "ok" | "auth_error" | "error" | "unconfigured";
+            modelCount: number;
+            /** Format: date-time */
+            lastCheckedAt: string | null;
+            lastError: string | null;
+        };
+        LlmModelRecord: {
+            id: string;
+            /** @enum {string} */
+            provider: "nvidia" | "groq";
+            model: string;
+            /** @enum {string} */
+            source: "allowlist" | "discovered";
+            chatCapable: boolean;
+            skipReason?: string | null;
+            contextLength?: number | null;
+            inCatalog: boolean;
+            /** @enum {string} */
+            lifecycleStatus: "active" | "deprecated" | "retired" | "unknown";
+            /** @enum {string} */
+            circuitState: "closed" | "open" | "half_open";
+            consecutiveFailures: number;
+            /** @enum {string|null} */
+            lastErrorKind?: "retired" | "rate_limit" | "timeout" | "outage" | "auth_error" | "invalid_output" | "non_chat" | "unknown" | null;
+            lastError?: string | null;
+            /** Format: date-time */
+            lastCheckedAt?: string | null;
+            lastLatencyMs?: number | null;
+            /** Format: date-time */
+            openUntil?: string | null;
+            lastTestResult?: components["schemas"]["LlmTestResult"];
+        };
+        LlmSwitchEvent: {
+            eventId: string;
+            /** Format: date-time */
+            timestamp: string;
+            /** @enum {string} */
+            task: "explain" | "assistant" | "system";
+            /** @enum {string} */
+            trigger: "startup_check" | "daily_check" | "runtime_detected" | "admin_pin" | "admin_unpin" | "admin_rollback" | "admin_test" | "admin_settings";
+            /** @enum {string} */
+            eventType: "model_switched" | "model_switch_failed" | "pinned_model_retired" | "model_pinned" | "model_unpinned" | "model_rolled_back" | "auto_switch_toggled" | "model_tested";
+            oldModel?: string | null;
+            newModel?: string | null;
+            reason: string;
+            actorLabel?: string | null;
+            testResults?: components["schemas"]["LlmTestResult"];
+        };
+        LlmRegistryState: {
+            autoSwitchEnabled: boolean;
+            allowDiscovery: boolean;
+            checkIntervalSeconds: number;
+            /** Format: date-time */
+            lastCatalogCheckAt: string | null;
+            /** Format: date-time */
+            nextCatalogCheckAt: string | null;
+            lockedModels: {
+                embedding: {
+                    model: string;
+                    dim: number;
+                    autoSwitchAllowed: boolean;
+                    reason: string;
+                };
+                classifier: {
+                    modelPath: string;
+                    /** @enum {string} */
+                    mode: "distilbert" | "baseline";
+                    autoSwitchAllowed: boolean;
+                    reason: string;
+                };
+            };
+            providers: components["schemas"]["LlmProviderHealth"][];
+            tasks: components["schemas"]["LlmTaskState"][];
+            models: components["schemas"]["LlmModelRecord"][];
+            history: components["schemas"]["LlmSwitchEvent"][];
+            emailConfigured?: boolean;
+            adminEmailConfigured?: boolean;
+        };
+        LlmTestResponse: {
+            registry: components["schemas"]["LlmRegistryState"];
+            testResults: components["schemas"]["LlmTestResult"][];
         };
     };
     responses: {
