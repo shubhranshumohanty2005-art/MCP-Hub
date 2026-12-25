@@ -256,6 +256,111 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
+  /llm/registry:
+    get:
+      operationId: getLlmRegistry
+      summary: Return full LLM model registry, task routing, health, circuit breakers, locked models, and switch history
+      responses:
+        "200":
+          description: Current LLM registry state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LlmRegistryState" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /llm/test:
+    post:
+      operationId: testLlmModels
+      summary: Run catalog check and/or live task verification test suite against active or specified model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LlmTestRequest" }
+      responses:
+        "200":
+          description: Test results and updated registry state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LlmTestResponse" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
+  /llm/pin:
+    post:
+      operationId: pinLlmModel
+      summary: Pin or unpin a model for a task (validates pinned model with test suite)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LlmPinRequest" }
+      responses:
+        "200":
+          description: Updated registry state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LlmRegistryState" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /llm/rollback:
+    post:
+      operationId: rollbackLlmModel
+      summary: Roll back a task to its previous (or specified) model after health verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LlmRollbackRequest" }
+      responses:
+        "200":
+          description: Updated registry state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LlmRegistryState" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /llm/settings:
+    patch:
+      operationId: updateLlmSettings
+      summary: Enable or disable automatic LLM model switching
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LlmSettingsUpdateRequest" }
+      responses:
+        "200":
+          description: Updated registry state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LlmRegistryState" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+
 components:
   securitySchemes:
     InternalBearer:
@@ -657,3 +762,203 @@ components:
         evidenceComplete: { type: boolean }
         missingEvidenceNote: { type: string, nullable: true }
         modelUsed: { type: string }
+
+    LlmTaskName:
+      type: string
+      enum: [explain, assistant]
+
+    LlmErrorKind:
+      type: string
+      enum: [retired, rate_limit, timeout, outage, auth_error, invalid_output, non_chat, unknown]
+
+    LlmTestCheck:
+      type: object
+      required: [name, passed, latencyMs, detail]
+      properties:
+        name: { type: string, enum: [json_validity, citation_grounding, prompt_injection_resistance, latency] }
+        passed: { type: boolean }
+        latencyMs: { type: number }
+        detail: { type: string }
+
+    LlmTestResult:
+      type: object
+      required: [model, passed, checkedAt, latencyMs, checks]
+      properties:
+        model: { type: string }
+        task: { $ref: "#/components/schemas/LlmTaskName" }
+        passed: { type: boolean }
+        checkedAt: { type: string, format: date-time }
+        latencyMs: { type: number }
+        error: { type: string, nullable: true }
+        errorKind: { $ref: "#/components/schemas/LlmErrorKind" }
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/LlmTestCheck" }
+
+    LlmTaskRequirements:
+      type: object
+      required: [minContext, requireJson, requireChat, latencyLimitMs]
+      properties:
+        minContext: { type: integer }
+        requireJson: { type: boolean }
+        requireChat: { type: boolean }
+        latencyLimitMs: { type: integer }
+
+    LlmTaskState:
+      type: object
+      required: [task, displayName, requirements, allowlist, activeModel, effectiveModel, preferredModel, previousModel, pinnedModel, fallbackActive, status, lastError, lastCheckedAt, lastSwitchedAt]
+      properties:
+        task: { $ref: "#/components/schemas/LlmTaskName" }
+        displayName: { type: string }
+        requirements: { $ref: "#/components/schemas/LlmTaskRequirements" }
+        allowlist:
+          type: array
+          items: { type: string }
+        activeModel: { type: string, nullable: true }
+        effectiveModel: { type: string, nullable: true }
+        preferredModel: { type: string, nullable: true }
+        previousModel: { type: string, nullable: true }
+        pinnedModel: { type: string, nullable: true }
+        fallbackActive: { type: boolean }
+        status: { type: string, enum: [healthy, fallback, degraded, unavailable] }
+        lastError: { type: string, nullable: true }
+        lastCheckedAt: { type: string, format: date-time, nullable: true }
+        lastSwitchedAt: { type: string, format: date-time, nullable: true }
+
+    LlmProviderHealth:
+      type: object
+      required: [provider, configured, catalogStatus, modelCount, lastCheckedAt, lastError]
+      properties:
+        provider: { $ref: "#/components/schemas/LlmProviderName" }
+        configured: { type: boolean }
+        catalogStatus: { type: string, enum: [ok, auth_error, error, unconfigured] }
+        modelCount: { type: integer }
+        lastCheckedAt: { type: string, format: date-time, nullable: true }
+        lastError: { type: string, nullable: true }
+
+    LlmProviderName:
+      type: string
+      enum: [nvidia, groq]
+
+    LlmModelRecord:
+      type: object
+      required: [id, provider, model, source, chatCapable, inCatalog, lifecycleStatus, circuitState, consecutiveFailures]
+      properties:
+        id: { type: string }
+        provider: { $ref: "#/components/schemas/LlmProviderName" }
+        model: { type: string }
+        source: { type: string, enum: [allowlist, discovered] }
+        chatCapable: { type: boolean }
+        skipReason: { type: string, nullable: true }
+        contextLength: { type: integer, nullable: true }
+        inCatalog: { type: boolean }
+        lifecycleStatus: { type: string, enum: [active, deprecated, retired, unknown] }
+        circuitState: { type: string, enum: [closed, open, half_open] }
+        consecutiveFailures: { type: integer }
+        lastErrorKind: { $ref: "#/components/schemas/LlmErrorKind" }
+        lastError: { type: string, nullable: true }
+        lastCheckedAt: { type: string, format: date-time, nullable: true }
+        lastLatencyMs: { type: number, nullable: true }
+        openUntil: { type: string, format: date-time, nullable: true }
+        lastTestResult: { $ref: "#/components/schemas/LlmTestResult" }
+
+    LlmSwitchEvent:
+      type: object
+      required: [eventId, timestamp, task, trigger, eventType, reason]
+      properties:
+        eventId: { type: string }
+        timestamp: { type: string, format: date-time }
+        task: { type: string, enum: [explain, assistant, system] }
+        trigger: { type: string, enum: [startup_check, daily_check, runtime_detected, admin_pin, admin_unpin, admin_rollback, admin_test, admin_settings] }
+        eventType: { type: string, enum: [model_switched, model_switch_failed, pinned_model_retired, model_pinned, model_unpinned, model_rolled_back, auto_switch_toggled, model_tested] }
+        oldModel: { type: string, nullable: true }
+        newModel: { type: string, nullable: true }
+        reason: { type: string }
+        actorLabel: { type: string, nullable: true }
+        testResults: { $ref: "#/components/schemas/LlmTestResult" }
+
+    LlmLockedModels:
+      type: object
+      required: [embedding, classifier]
+      properties:
+        embedding:
+          type: object
+          required: [model, dim, autoSwitchAllowed, reason]
+          properties:
+            model: { type: string }
+            dim: { type: integer }
+            autoSwitchAllowed: { type: boolean }
+            reason: { type: string }
+        classifier:
+          type: object
+          required: [modelPath, mode, autoSwitchAllowed, reason]
+          properties:
+            modelPath: { type: string }
+            mode: { type: string, enum: [distilbert, baseline] }
+            autoSwitchAllowed: { type: boolean }
+            reason: { type: string }
+
+    LlmRegistryState:
+      type: object
+      required: [autoSwitchEnabled, allowDiscovery, checkIntervalSeconds, lastCatalogCheckAt, nextCatalogCheckAt, lockedModels, providers, tasks, models, history]
+      properties:
+        autoSwitchEnabled: { type: boolean }
+        allowDiscovery: { type: boolean }
+        checkIntervalSeconds: { type: integer }
+        lastCatalogCheckAt: { type: string, format: date-time, nullable: true }
+        nextCatalogCheckAt: { type: string, format: date-time, nullable: true }
+        lockedModels: { $ref: "#/components/schemas/LlmLockedModels" }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/LlmProviderHealth" }
+        tasks:
+          type: array
+          items: { $ref: "#/components/schemas/LlmTaskState" }
+        models:
+          type: array
+          items: { $ref: "#/components/schemas/LlmModelRecord" }
+        history:
+          type: array
+          items: { $ref: "#/components/schemas/LlmSwitchEvent" }
+
+    LlmTestRequest:
+      type: object
+      properties:
+        task: { $ref: "#/components/schemas/LlmTaskName" }
+        model: { type: string }
+        runCatalogCheck: { type: boolean, default: false }
+        actorLabel: { type: string }
+
+    LlmTestResponse:
+      type: object
+      required: [registry, testResults]
+      properties:
+        registry: { $ref: "#/components/schemas/LlmRegistryState" }
+        testResults:
+          type: array
+          items: { $ref: "#/components/schemas/LlmTestResult" }
+
+    LlmPinRequest:
+      type: object
+      required: [task, model]
+      properties:
+        task: { $ref: "#/components/schemas/LlmTaskName" }
+        model: { type: string, nullable: true }
+        reason: { type: string }
+        actorLabel: { type: string }
+
+    LlmRollbackRequest:
+      type: object
+      required: [task]
+      properties:
+        task: { $ref: "#/components/schemas/LlmTaskName" }
+        targetModel: { type: string }
+        reason: { type: string }
+        actorLabel: { type: string }
+
+    LlmSettingsUpdateRequest:
+      type: object
+      required: [autoSwitchEnabled]
+      properties:
+        autoSwitchEnabled: { type: boolean }
+        actorLabel: { type: string }

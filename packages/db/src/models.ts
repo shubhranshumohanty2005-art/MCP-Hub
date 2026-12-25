@@ -504,3 +504,35 @@ alertSchema.index({ serverId: 1, createdAt: -1 });
 export type AlertDoc = InferSchemaType<typeof alertSchema>;
 export const AlertModel = (mongoose.models.Alert ??
   mongoose.model("Alert", alertSchema)) as Model<AlertDoc>;
+
+// ---------------------------------------------------------------------------
+// 13. llm_model_events (Writer: apps/api; idempotent sync from services/ai)
+// ---------------------------------------------------------------------------
+const llmModelEventSchema = new Schema(
+  {
+    eventId: { type: String, required: true, unique: true },
+    timestamp: { type: Date, required: true },
+    task: { type: String, enum: ["explain", "assistant", "system"], required: true },
+    trigger: { type: String, required: true },
+    eventType: { type: String, required: true },
+    oldModel: { type: String, default: null },
+    newModel: { type: String, default: null },
+    reason: { type: String, required: true },
+    actorLabel: { type: String, default: null },
+    testResults: { type: Schema.Types.Mixed, default: null },
+    alertId: { type: Schema.Types.ObjectId, ref: "Alert" },
+    auditRecorded: { type: Boolean, default: false },
+    emailStatus: {
+      type: String,
+      enum: ["sent", "skipped", "failed", "not_required"],
+      default: "not_required",
+    },
+    emailError: { type: String, default: null },
+  },
+  { timestamps: true, collection: "llm_model_events" },
+);
+llmModelEventSchema.index({ timestamp: -1 });
+llmModelEventSchema.index({ task: 1, timestamp: -1 });
+export type LlmModelEventDoc = InferSchemaType<typeof llmModelEventSchema>;
+export const LlmModelEventModel = (mongoose.models.LlmModelEvent ??
+  mongoose.model("LlmModelEvent", llmModelEventSchema)) as Model<LlmModelEventDoc>;
