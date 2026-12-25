@@ -198,7 +198,8 @@ export async function ingestLlmEvents(
     const timestamp = Number.isNaN(parsedTs.getTime()) ? new Date() : parsedTs;
     const needsEmail = EMAIL_REQUIRED_EVENTS.has(event.eventType);
 
-    const existing = await LlmModelEventModel.exists({ eventId: event.eventId });
+    const eventId = String(event.eventId);
+    const existing = await LlmModelEventModel.exists({ eventId: { $eq: eventId } });
     if (existing) {
       duplicates += 1;
       continue;

@@ -187,7 +187,7 @@ async def test_retired_missing_from_catalog_switches_and_notifies(tmp_path: Path
     def llm_handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if request.method == "GET" and url.endswith("/models"):
-            if "groq.com" in url:
+            if request.url.host == "api.groq.com":
                 # model-primary is missing from catalog!
                 return httpx.Response(200, json={"data": [{"id": "other-non-chat-embed"}]})
             return httpx.Response(200, json={"data": [{"id": "model-backup", "context_window": 32768}]})
@@ -229,7 +229,7 @@ async def test_catalog_inactive_entry_marks_retired_and_switches(tmp_path: Path)
     def llm_handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if request.method == "GET" and url.endswith("/models"):
-            if "groq.com" in url:
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": [{"id": "model-primary", "active": False}]})
             return httpx.Response(200, json={"data": [{"id": "model-backup", "context_window": 32768}]})
         return _probe_response_for(json.loads(request.content.decode("utf-8")))
@@ -288,7 +288,7 @@ async def test_runtime_retirement_triggers_verified_switch_and_cache_invalidatio
 @pytest.mark.asyncio
 async def test_failed_models_endpoint_never_retires_models(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
-        if "groq.com" in str(request.url):
+        if request.url.host == "api.groq.com":
             return httpx.Response(503, json={"error": "upstream down"})
         return httpx.Response(401, json={"error": "bad key"})
 
@@ -521,7 +521,7 @@ async def test_discovery_promotes_only_qualified_chat_models(tmp_path: Path) -> 
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if request.method == "GET" and url.endswith("/models"):
-            if "groq.com" in url:
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": []})  # primary retired
             return httpx.Response(
                 200,
@@ -578,7 +578,7 @@ async def test_no_candidate_available_fails_loudly_without_fake_answer(tmp_path:
 async def test_state_persists_across_restart_and_history_bounded(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and str(request.url).endswith("/models"):
-            if "groq.com" in str(request.url):
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": []})
             return httpx.Response(200, json={"data": [{"id": "model-backup", "context_window": 32768}]})
         return _probe_response_for(json.loads(request.content.decode("utf-8")))
@@ -605,7 +605,7 @@ async def test_env_primary_changed_to_retired_model_detected_on_startup(tmp_path
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
         if request.method == "GET" and url.endswith("/models"):
-            if "groq.com" in url:
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": [{"id": "model-primary"}]})
             return httpx.Response(200, json={"data": [{"id": "model-backup"}]})
         return _probe_response_for(json.loads(request.content.decode("utf-8")))
@@ -641,7 +641,7 @@ async def test_pin_unpin_and_pinned_retired_fails_closed(tmp_path: Path) -> None
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and str(request.url).endswith("/models"):
-            if "groq.com" in str(request.url):
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": [] if retired[0] else [{"id": "model-primary"}]})
             return httpx.Response(200, json={"data": [{"id": "model-backup"}]})
         body = json.loads(request.content.decode("utf-8"))
@@ -679,7 +679,7 @@ async def test_pin_unpin_and_pinned_retired_fails_closed(tmp_path: Path) -> None
 async def test_rollback_and_auto_switch_disabled(tmp_path: Path) -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         if request.method == "GET" and str(request.url).endswith("/models"):
-            if "groq.com" in str(request.url):
+            if request.url.host == "api.groq.com":
                 return httpx.Response(200, json={"data": []})
             return httpx.Response(200, json={"data": [{"id": "model-backup"}]})
         return _probe_response_for(json.loads(request.content.decode("utf-8")))
