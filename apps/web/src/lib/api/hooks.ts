@@ -15,6 +15,8 @@ import type {
   Finding,
   FindingCategory,
   FindingExplanation,
+  LlmRegistryState,
+  LlmTestResponse,
   OwaspLlmCategory,
   Paginated,
   PermissionGraph,
@@ -58,6 +60,7 @@ export const queryKeys = {
   audit: (params: Record<string, unknown>) => ["audit", params] as const,
   agents: ["agents"] as const,
   users: (params: Record<string, unknown>) => ["users", params] as const,
+  llmStatus: ["llm", "status"] as const,
 };
 
 export function useDashboardSummary(windowHours = 24) {
@@ -493,5 +496,85 @@ export function useAssistantChat() {
   return useMutation({
     mutationFn: (payload: { question: string; serverId?: string; conversationId?: string }) =>
       apiRequest<AssistantResponse>("/assistant/chat", { method: "POST", body: payload }),
+  });
+}
+
+function invalidateLlmRelated(qc: ReturnType<typeof useQueryClient>) {
+  void qc.invalidateQueries({ queryKey: ["llm"] });
+  void qc.invalidateQueries({ queryKey: ["alerts"] });
+  void qc.invalidateQueries({ queryKey: ["audit"] });
+  void qc.invalidateQueries({ queryKey: ["dashboard"] });
+}
+
+export function useLlmStatus(enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.llmStatus,
+    queryFn: () => apiRequest<LlmRegistryState>("/llm/status"),
+    enabled,
+  });
+}
+
+export function useTestLlmModels() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      task?: "explain" | "assistant";
+      model?: string;
+      runCatalogCheck?: boolean;
+    }) => apiRequest<LlmTestResponse>("/llm/test", { method: "POST", body: payload }),
+    onSuccess: (data) => {
+      if (data?.registry) {
+        qc.setQueryData(queryKeys.llmStatus, data.registry);
+      }
+      invalidateLlmRelated(qc);
+    },
+  });
+}
+
+export function usePinLlmModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      task: "explain" | "assistant";
+      model: string | null;
+      reason?: string;
+    }) => apiRequest<LlmRegistryState>("/llm/pin", { method: "POST", body: payload }),
+    onSuccess: (data) => {
+      if (data) {
+        qc.setQueryData(queryKeys.llmStatus, data);
+      }
+      invalidateLlmRelated(qc);
+    },
+  });
+}
+
+export function useRollbackLlmModel() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: {
+      task: "explain" | "assistant";
+      targetModel?: string;
+      reason?: string;
+    }) => apiRequest<LlmRegistryState>("/llm/rollback", { method: "POST", body: payload }),
+    onSuccess: (data) => {
+      if (data) {
+        qc.setQueryData(queryKeys.llmStatus, data);
+      }
+      invalidateLlmRelated(qc);
+    },
+  });
+}
+
+export function useUpdateLlmSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { autoSwitchEnabled: boolean }) =>
+      apiRequest<LlmRegistryState>("/llm/settings", { method: "PATCH", body: payload }),
+    onSuccess: (data) => {
+      if (data) {
+        qc.setQueryData(queryKeys.llmStatus, data);
+      }
+      invalidateLlmRelated(qc);
+    },
   });
 }

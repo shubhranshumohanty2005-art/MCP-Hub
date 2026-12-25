@@ -21,7 +21,8 @@ export type HubEventType =
   | "approval.requested"
   | "approval.resolved"
   | "call.blocked"
-  | "call.logged";
+  | "call.logged"
+  | "llm.model_changed";
 
 export interface HubEvent<T extends HubEventType = HubEventType, P = Record<string, unknown>> {
   eventId: string;
@@ -225,6 +226,50 @@ export function HubEventsProvider({ children }: { children: ReactNode }) {
           case "call.logged": {
             void qc.invalidateQueries({ queryKey: ["traces"] });
             void qc.invalidateQueries({ queryKey: ["dashboard"] });
+            break;
+          }
+          case "llm.model_changed": {
+            void qc.invalidateQueries({ queryKey: ["llm"] });
+            void qc.invalidateQueries({ queryKey: ["alerts"] });
+            void qc.invalidateQueries({ queryKey: ["audit"] });
+            void qc.invalidateQueries({ queryKey: ["dashboard"] });
+            const eventType = String(p.eventType ?? "model_changed");
+            const task = String(p.task ?? "llm");
+            const oldModel = p.oldModel ? String(p.oldModel) : null;
+            const newModel = p.newModel ? String(p.newModel) : null;
+            const tone =
+              eventType === "model_switch_failed" || eventType === "pinned_model_retired"
+                ? "error"
+                : eventType === "model_switched" || eventType === "model_rolled_back"
+                  ? "warning"
+                  : "info";
+            const title =
+              eventType === "model_switch_failed"
+                ? "LLM failover failed"
+                : eventType === "pinned_model_retired"
+                  ? "Pinned LLM model retired"
+                  : eventType === "model_rolled_back"
+                    ? "LLM model rolled back"
+                    : eventType === "model_pinned"
+                      ? "LLM model pinned"
+                      : eventType === "model_unpinned"
+                        ? "LLM model unpinned"
+                        : eventType === "auto_switch_toggled"
+                          ? "LLM auto-switch updated"
+                          : "LLM model changed";
+            const detail =
+              oldModel && newModel
+                ? `${oldModel} → ${newModel}`
+                : newModel
+                  ? newModel
+                  : p.reason
+                    ? String(p.reason)
+                    : "";
+            pushToast({
+              tone,
+              title,
+              description: detail ? `${task} · ${detail}` : task,
+            });
             break;
           }
         }
