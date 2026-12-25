@@ -8,6 +8,7 @@ import { createMetrics } from "./config/metrics.js";
 import { createApiApp } from "./app.js";
 import { createAiServiceClient } from "./services/aiClient.js";
 import { createEventPublisher } from "./services/events.js";
+import { syncLlmEventsFromAi } from "./services/llmEvents.js";
 import { createNodemailerMailer } from "./services/mailer.js";
 import { seedDefaultPolicies } from "./services/policySeed.js";
 import { createBullMqProducer } from "./services/queues.js";
@@ -83,7 +84,7 @@ async function start(): Promise<void> {
   const aiClient = createAiServiceClient(config, logger);
   const events = createEventPublisher(redis, logger);
 
-  const app = createApiApp({
+  const appDeps = {
     config,
     logger,
     metrics,
@@ -107,7 +108,9 @@ async function start(): Promise<void> {
         redis: redisStatus,
       };
     },
-  });
+  };
+
+  const app = createApiApp(appDeps);
 
   const httpServer = createServer(app);
   const wsHandle = attachWebSocketServer(
@@ -116,12 +119,25 @@ async function start(): Promise<void> {
     config.redisUrl,
   );
 
+  let llmSyncInitialTimer: ReturnType<typeof setTimeout> | null = null;
+  let llmSyncIntervalTimer: ReturnType<typeof setInterval> | null = null;
+
   httpServer.listen(config.port, "0.0.0.0", () => {
     logger.info("API server listening", { port: config.port, env: config.nodeEnv });
+    llmSyncInitialTimer = setTimeout(() => {
+      void syncLlmEventsFromAi(appDeps);
+    }, 5_000);
+    llmSyncInitialTimer.unref?.();
+    llmSyncIntervalTimer = setInterval(() => {
+      void syncLlmEventsFromAi(appDeps);
+    }, 60_000);
+    llmSyncIntervalTimer.unref?.();
   });
 
   const shutdown = async (signal: string) => {
     logger.info("Shutting down API server", { signal });
+    if (llmSyncInitialTimer) clearTimeout(llmSyncInitialTimer);
+    if (llmSyncIntervalTimer) clearInterval(llmSyncIntervalTimer);
     await wsHandle.close();
     await new Promise<void>((resolve) => httpServer.close(() => resolve()));
     await queues.close();

@@ -23,6 +23,7 @@ import { createAuditRouter } from "./modules/audit/routes.js";
 import { createTracesRouter } from "./modules/traces/routes.js";
 import { createAgentsRouter } from "./modules/agents/routes.js";
 import { createAssistantRouter } from "./modules/assistant/routes.js";
+import { createInternalLlmEventsRouter, createLlmRouter } from "./modules/llm/routes.js";
 
 export function createApiApp(deps: AppDeps): express.Express {
   const app = express();
@@ -81,6 +82,9 @@ export function createApiApp(deps: AppDeps): express.Express {
   const api = express.Router();
   api.use("/auth", createAuthRouter(deps));
 
+  // Internal service-to-service callbacks (INTERNAL_SERVICE_TOKEN bearer auth)
+  api.use("/internal/llm/events", createInternalLlmEventsRouter(deps));
+
   // Everything else under /api/v1/** requires Firebase ID token + general rate limit
   const authMiddleware = createAuthMiddleware(deps);
   const generalLimiter = createRateLimiter(deps.redis, {
@@ -108,6 +112,7 @@ export function createApiApp(deps: AppDeps): express.Express {
   api.use("/traces", createTracesRouter(deps));
   api.use("/agents", createAgentsRouter(deps));
   api.use("/assistant", createAssistantRouter(deps));
+  api.use("/llm", createLlmRouter(deps));
 
   app.use("/api/v1", api);
 

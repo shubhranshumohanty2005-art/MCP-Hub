@@ -5,6 +5,7 @@ import {
   AuditLogModel,
   CounterModel,
   FindingModel,
+  LlmModelEventModel,
   PolicyModel,
   ScanModel,
   ServerModel,
@@ -35,5 +36,6 @@ export async function clearTestDatabase(): Promise<void> {
     AuditLogModel.deleteMany({}),
     CounterModel.deleteMany({}),
     AlertModel.deleteMany({}),
+    LlmModelEventModel.deleteMany({}),
   ]);
 }
