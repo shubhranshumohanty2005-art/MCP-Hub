@@ -23,7 +23,7 @@ class LlmEventNotifier:
         settings: Settings,
         *,
         transport: httpx.AsyncBaseTransport | None = None,
-        timeout_seconds: float = 5.0,
+        timeout_seconds: float = 20.0,
     ) -> None:
         self._settings = settings
         self._transport = transport

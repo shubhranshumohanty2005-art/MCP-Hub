@@ -419,6 +419,17 @@ describeMongo("LLM failover API routes, internal callback, and event ingestion",
   it("authenticates internal events callback with timing-safe bearer token", async () => {
     const payload = { events: [makeEvent({ eventId: "evt-auth-1" })] };
 
+    const originRes = await fetch(`${baseUrl}/api/v1/internal/llm/events`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: "Bearer internal-test-token",
+        origin: "http://localhost:5173",
+      },
+      body: JSON.stringify(payload),
+    });
+    expect(originRes.status).toBe(403);
+
     const missing = await fetch(`${baseUrl}/api/v1/internal/llm/events`, {
       method: "POST",
       headers: { "content-type": "application/json" },

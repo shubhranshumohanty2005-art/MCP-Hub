@@ -897,11 +897,19 @@ class LlmRegistry:
                 ordered.append(entry)
 
         if self.settings.llm_allow_discovery:
-            # Prefer discovered models with known sufficient context length, then unknown context.
+            # Respect LLM_PROVIDER_ORDER first, then prefer known sufficient context length.
+            provider_rank = {p: idx for idx, p in enumerate(self.settings.llm_provider_order)}
             discovered = [
                 e for e in self._models.values() if e.source == "discovered" and _eligible(e, discovered=True)
             ]
-            discovered.sort(key=lambda e: (e.context_length is None, -(e.context_length or 0), e.id))
+            discovered.sort(
+                key=lambda e: (
+                    provider_rank.get(e.provider, len(provider_rank)),
+                    e.context_length is None,
+                    -(e.context_length or 0),
+                    e.id,
+                )
+            )
             for entry in discovered:
                 seen.add(entry.id)
                 ordered.append(entry)

@@ -161,9 +161,13 @@ def test_non_chat_models_skipped(name: str) -> None:
 def test_paid_models_skipped() -> None:
     assert is_entry_paid({"id": "m1", "free": False})[0] is True
     assert is_entry_paid({"id": "m2", "paid_only": True})[0] is True
-    assert is_entry_paid({"id": "m3", "pricing": {"prompt": "0.0005", "completion": "0.001"}})[0] is True
-    assert is_entry_paid({"id": "m4", "pricing": {"prompt": 0, "completion": 0}})[0] is False
-    assert is_entry_paid({"id": "m5", "free": True})[0] is False
+    assert is_entry_paid({"id": "m3", "tier": "enterprise"})[0] is True
+    assert is_entry_paid({"id": "m4", "access": "paid"})[0] is True
+    # Groq returns developer-tier reference `pricing` even on free-tier models; must NOT skip those.
+    assert is_entry_paid({"id": "m5", "pricing": {"prompt": "0.00000033", "completion": "0.00000071"}})[0] is False
+    assert is_entry_paid({"id": "m6", "free": True})[0] is False
+    assert is_non_chat_model("vendor/tts-out", {"output_modalities": ["audio"]})[0] is True
+    assert is_non_chat_model("vendor/chat-ok", {"output_modalities": ["text"]})[0] is False
 
 
 # ---------------------------------------------------------------------------

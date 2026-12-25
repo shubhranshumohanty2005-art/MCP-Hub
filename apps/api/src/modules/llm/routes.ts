@@ -28,6 +28,17 @@ function timingSafeTokenEqual(provided: string, expected: string): boolean {
 
 function createInternalTokenMiddleware(deps: AppDeps) {
   return (req: Request, _res: Response, next: NextFunction): void => {
+    if (req.headers.origin) {
+      next(
+        new ApiError(
+          403,
+          "BROWSER_ORIGIN_FORBIDDEN",
+          "Internal service endpoint does not accept browser Origin requests",
+        ),
+      );
+      return;
+    }
+
     const expected = deps.config.internalServiceToken;
     if (!expected) {
       next(

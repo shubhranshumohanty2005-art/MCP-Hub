@@ -223,6 +223,13 @@ def is_non_chat_model(model: str, entry: dict[str, Any] | None = None) -> tuple[
         model_type = str(entry.get("type") or entry.get("model_type") or "").strip().lower()
         if model_type in _NON_CHAT_TYPES:
             return True, f"non_chat_type:{model_type}"
+        top_output_mods = entry.get("output_modalities")
+        if (
+            isinstance(top_output_mods, list)
+            and top_output_mods
+            and "text" not in {str(m).lower() for m in top_output_mods}
+        ):
+            return True, "non_chat_output_modality"
         modalities = entry.get("modalities")
         if isinstance(modalities, dict):
             output_mods = modalities.get("output")
@@ -242,31 +249,22 @@ def is_entry_inactive(entry: dict[str, Any]) -> tuple[bool, str | None]:
     return False, None
 
 
-def _parse_positive_number(value: Any) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value) if value > 0 else None
-    if isinstance(value, str):
-        try:
-            parsed = float(value.strip())
-            return parsed if parsed > 0 else None
-        except ValueError:
-            return None
-    return None
-
-
 def is_entry_paid(entry: dict[str, Any]) -> tuple[bool, str | None]:
-    """Return (True, reason) if catalog entry explicitly flags non-free / paid pricing."""
+    """Return (True, reason) if catalog entry explicitly flags non-free / paid-only access.
+
+    Note: Groq's `/models` endpoint includes developer-tier reference `pricing` dicts even on
+    free-tier models (e.g. `pricing.prompt: "0.00000033"`), so the mere presence of a `pricing`
+    dict does NOT disqualify a model from free-tier endpoints. Only explicit non-free/paid-only
+    entitlement flags (`free: false`, `paid_only: true`, `tier`/`access` in `paid`/`enterprise`)
+    are rejected.
+    """
     if entry.get("free") is False:
         return True, "non_free_flag"
     if entry.get("paid_only") is True:
         return True, "paid_only"
-    pricing = entry.get("pricing")
-    if isinstance(pricing, dict):
-        for key, value in pricing.items():
-            if _parse_positive_number(value) is not None:
-                return True, f"paid_pricing:{key}"
+    tier = str(entry.get("tier") or entry.get("access") or "").strip().lower()
+    if tier in {"paid", "paid_only", "enterprise", "pro"}:
+        return True, f"non_free_tier:{tier}"
     return False, None
 
 

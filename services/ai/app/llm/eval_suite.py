@@ -261,7 +261,7 @@ async def evaluate_candidate_model(
 
     effective_max_tokens = max(settings.llm_max_tokens, 1024)
     latency_limit_ms = settings.llm_eval_latency_limit_ms
-    timeout_s = max(settings.llm_timeout_seconds, latency_limit_ms / 1000.0 + 2.0)
+    timeout_s = max(1.0, min(settings.llm_timeout_seconds, latency_limit_ms / 1000.0 + 2.0))
 
     headers = {
         "Authorization": f"Bearer {api_key}",
