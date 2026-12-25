@@ -42,6 +42,10 @@ export function canManageUsers(role: Role | undefined | null): boolean {
   return hasRole(role, "admin");
 }
 
+export function canManageLlm(role: Role | undefined | null): boolean {
+  return hasRole(role, "admin");
+}
+
 export function formatRequiredRole(required: Role | Role[]): string {
   const list = Array.isArray(required) ? required : [required];
   return list.join(" / ");

@@ -1,6 +1,11 @@
 import { createServer, type Server as HttpServer } from "node:http";
 import type { Express } from "express";
-import type { DiffScanJob, SandboxScanJob, StaticScanJob } from "@mcphub/shared";
+import type {
+  DiffScanJob,
+  LlmRegistryState,
+  SandboxScanJob,
+  StaticScanJob,
+} from "@mcphub/shared";
 import { loadConfig, type ApiConfig } from "../src/config/env.js";
 import type {
   AuthProvider,
@@ -194,6 +199,89 @@ export class FakeQueueProducer implements ScanQueueProducer {
   }
 }
 
+export function createSampleLlmRegistry(
+  overrides: Partial<LlmRegistryState> = {},
+): LlmRegistryState {
+  return {
+    autoSwitchEnabled: true,
+    allowDiscovery: true,
+    checkIntervalSeconds: 86400,
+    lastCatalogCheckAt: "2026-12-25T00:00:00.000Z",
+    nextCatalogCheckAt: "2026-12-26T00:00:00.000Z",
+    lockedModels: {
+      embedding: {
+        model: "BAAI/bge-small-en-v1.5",
+        dim: 384,
+        autoSwitchAllowed: false,
+        reason: "Requires Qdrant re-indexing and admin approval",
+      },
+      classifier: {
+        modelPath: "/models/poison_classifier",
+        mode: "baseline",
+        autoSwitchAllowed: false,
+        reason: "Local model requires retraining and admin approval",
+      },
+    },
+    providers: [
+      {
+        provider: "groq",
+        configured: true,
+        catalogStatus: "ok",
+        modelCount: 5,
+        lastCheckedAt: "2026-12-25T00:00:00.000Z",
+        lastError: null,
+      },
+    ],
+    tasks: [
+      {
+        task: "explain",
+        displayName: "Finding Explanation",
+        requirements: {
+          minContext: 8192,
+          requireJson: true,
+          requireChat: true,
+          latencyLimitMs: 15000,
+        },
+        allowlist: ["groq:primary-model", "groq:backup-model"],
+        activeModel: "groq:primary-model",
+        effectiveModel: "groq:primary-model",
+        preferredModel: "groq:primary-model",
+        previousModel: null,
+        pinnedModel: null,
+        fallbackActive: false,
+        status: "healthy",
+        lastError: null,
+        lastCheckedAt: "2026-12-25T00:00:00.000Z",
+        lastSwitchedAt: null,
+      },
+      {
+        task: "assistant",
+        displayName: "RAG Assistant",
+        requirements: {
+          minContext: 16384,
+          requireJson: true,
+          requireChat: true,
+          latencyLimitMs: 15000,
+        },
+        allowlist: ["groq:primary-model"],
+        activeModel: "groq:primary-model",
+        effectiveModel: "groq:primary-model",
+        preferredModel: "groq:primary-model",
+        previousModel: null,
+        pinnedModel: null,
+        fallbackActive: false,
+        status: "healthy",
+        lastError: null,
+        lastCheckedAt: "2026-12-25T00:00:00.000Z",
+        lastSwitchedAt: null,
+      },
+    ],
+    models: [],
+    history: [],
+    ...overrides,
+  };
+}
+
 export function createFakeAiClient(available = true): AiServiceClient {
   return {
     async search(query, limit) {
@@ -218,6 +306,42 @@ export function createFakeAiClient(available = true): AiServiceClient {
         evidenceComplete: true,
         modelUsed: "test-llm",
       };
+    },
+    async getLlmRegistry() {
+      if (!available) throw new ApiError(503, "AI_SERVICE_UNAVAILABLE", "AI unavailable");
+      return createSampleLlmRegistry();
+    },
+    async testLlmModels() {
+      if (!available) throw new ApiError(503, "AI_SERVICE_UNAVAILABLE", "AI unavailable");
+      return {
+        registry: createSampleLlmRegistry(),
+        testResults: [
+          {
+            model: "groq:primary-model",
+            task: "explain",
+            passed: true,
+            checkedAt: "2026-12-25T00:00:00.000Z",
+            latencyMs: 250,
+            error: null,
+            errorKind: null,
+            checks: [
+              { name: "json_validity", passed: true, latencyMs: 120, detail: "valid json" },
+            ],
+          },
+        ],
+      };
+    },
+    async pinLlmModel() {
+      if (!available) throw new ApiError(503, "AI_SERVICE_UNAVAILABLE", "AI unavailable");
+      return createSampleLlmRegistry();
+    },
+    async rollbackLlmModel() {
+      if (!available) throw new ApiError(503, "AI_SERVICE_UNAVAILABLE", "AI unavailable");
+      return createSampleLlmRegistry();
+    },
+    async updateLlmSettings(input) {
+      if (!available) throw new ApiError(503, "AI_SERVICE_UNAVAILABLE", "AI unavailable");
+      return createSampleLlmRegistry({ autoSwitchEnabled: input.autoSwitchEnabled });
     },
   };
 }

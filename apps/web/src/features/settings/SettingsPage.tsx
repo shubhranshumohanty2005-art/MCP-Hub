@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, Check, Copy, KeyRound, Plus, ShieldOff, Users } from "lucide-react";
+import { AlertTriangle, Check, Copy, Cpu, KeyRound, Plus, ShieldOff, Users } from "lucide-react";
 import {
   useAgents,
   useCreateAgent,
@@ -11,7 +11,7 @@ import {
 import type { CreatedAgentKey, Role } from "../../lib/api/types";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { canManageAgents, canManageUsers } from "../../lib/roles";
+import { canManageAgents, canManageLlm, canManageUsers } from "../../lib/roles";
 import { Modal } from "../../components/Modal";
 import {
   EmptyState,
@@ -20,14 +20,16 @@ import {
   PermissionDenied,
 } from "../../components/StatePanels";
 import { formatDateTime } from "../../lib/format";
+import { LlmSettingsTab } from "./LlmSettingsTab";
 
 export function SettingsPage() {
   const { profile } = useAuth();
   const { pushToast } = useToast();
   const isAdmin = canManageAgents(profile?.role);
   const canEditRoles = canManageUsers(profile?.role);
+  const canEditLlm = canManageLlm(profile?.role);
 
-  const [tab, setTab] = useState<"agents" | "users">("agents");
+  const [tab, setTab] = useState<"agents" | "users" | "llm">("agents");
   const agentsQuery = useAgents();
   const usersQuery = useUsers({ limit: 50 }, canEditRoles && tab === "users");
 
@@ -160,6 +162,16 @@ export function SettingsPage() {
         >
           <Users size={14} aria-hidden="true" />
           User Role Matrix
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "llm"}
+          className={`tab-btn ${tab === "llm" ? "active" : ""}`}
+          onClick={() => setTab("llm")}
+        >
+          <Cpu size={14} aria-hidden="true" />
+          LLM Models
         </button>
       </div>
 
@@ -343,6 +355,14 @@ export function SettingsPage() {
               </tbody>
             </table>
           </div>
+        )
+      ) : null}
+
+      {tab === "llm" ? (
+        !canEditLlm ? (
+          <PermissionDenied requiredRole="admin" currentRole={profile?.role ?? null} />
+        ) : (
+          <LlmSettingsTab />
         )
       ) : null}
 
