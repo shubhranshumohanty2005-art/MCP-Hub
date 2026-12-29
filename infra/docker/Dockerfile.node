@@ -7,7 +7,7 @@ RUN apk add --no-cache git \
 WORKDIR /src
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/gitleaks .
 
-FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 RUN npm install -g npm@12.2.3 pnpm@12.23.0
 WORKDIR /app
 
@@ -50,7 +50,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
 
 RUN pnpm -r build
 
-FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS api
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS api
 WORKDIR /app
 # Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
@@ -59,7 +59,7 @@ USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/index.js"]
 
-FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS proxy
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS proxy
 WORKDIR /app
 # Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
@@ -70,7 +70,7 @@ USER root
 EXPOSE 4100
 CMD ["node", "apps/proxy/dist/index.js"]
 
-FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS worker
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS worker
 # Pinned security scanner versions baked into worker image (zero "skipped" results)
 ARG TRIVY_VERSION=0.77.0
 ARG OSV_SCANNER_VERSION=2.8.1
@@ -109,7 +109,7 @@ USER root
 EXPOSE 4200
 CMD ["node", "apps/worker/dist/index.js"]
 
-FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web
 WORKDIR /app
 # Runtime images do not need npm/npx; removing them drops npm's bundled vulnerable deps.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
